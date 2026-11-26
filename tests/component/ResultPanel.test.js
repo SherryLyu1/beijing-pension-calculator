@@ -87,15 +87,16 @@ describe("ResultPanel", () => {
       result: {
         ...goldenResult,
         eligible: false,
-        totalContributionYears: 17.5,
+        totalContributionYears: 17.95,
         minimumYears: 18,
       },
     });
 
     const text = wrapper.get('[role="status"]').text();
-    expect(text).toContain("17.5");
-    expect(text).toContain("18.0");
-    expect(text).not.toContain("18 年，低于最低缴费年限 18 年");
+    expect(text).toContain("17.95 年");
+    expect(text).toContain("18.0 年");
+    expect(text).not.toContain("18.0 年，低于最低缴费年限 18.0 年");
+    expect(wrapper.get('[data-testid="result-total-years"]').text()).toContain("17.95 年");
   });
 
   it("keeps the live region mounted so its first valid text is announced", async () => {

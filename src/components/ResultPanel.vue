@@ -51,8 +51,7 @@ const rows = computed(() => {
       label: "预计累计缴费年限",
       value: result.totalContributionYears,
       unit: "年",
-      format: "number",
-      precision: 1,
+      format: "years",
       testId: "result-total-years",
     },
     {
@@ -60,8 +59,7 @@ const rows = computed(() => {
       label: "退休年份适用最低缴费年限",
       value: result.minimumYears,
       unit: "年",
-      format: "number",
-      precision: 1,
+      format: "years",
       testId: "result-minimum-years",
     },
     {

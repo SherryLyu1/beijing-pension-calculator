@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from "vue";
-import { formatNumber } from "../utils/format.js";
+import { formatNumber, formatYears } from "../utils/format.js";
 
 const props = defineProps({
   label: { type: String, required: true },
@@ -9,7 +9,7 @@ const props = defineProps({
   format: {
     type: String,
     default: "number",
-    validator: (value) => ["number", "integer"].includes(value),
+    validator: (value) => ["number", "integer", "years"].includes(value),
   },
   precision: { type: Number, default: undefined },
   testId: { type: String, default: "" },
@@ -17,13 +17,16 @@ const props = defineProps({
 
 /**
  * 按 format 选择格式化函数；precision 未指定时使用默认小数位：
- * number 两位、integer 零位。integer 用于年份、年龄、月数，
- * 关闭千位分隔符避免出现 “2,051 年”。
+ * number 两位、integer 零位、years 至少 1 位且最多 4 位。
+ * integer 用于年份、年龄、月数，关闭千位分隔符避免出现 “2,051 年”。
  */
 const formatted = computed(() => {
   const { value, format, precision } = props;
   if (format === "integer") {
     return formatNumber(value, precision ?? 0, { useGrouping: false });
+  }
+  if (format === "years") {
+    return formatYears(value);
   }
   return formatNumber(value, precision ?? 2);
 });

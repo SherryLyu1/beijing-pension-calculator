@@ -5,6 +5,18 @@ const currencyFormatter = new Intl.NumberFormat("zh-CN", {
   maximumFractionDigits: 2,
 });
 
+/**
+ * 年限格式化器：至少 1 位小数，最多 4 位。
+ *
+ * 历史缴费年限允许任意小数（规格 4.3），固定 1 位会把 17.95 显示成 18.0，
+ * 从而出现「18.0 年低于 18.0 年」的矛盾。保留最多 4 位可覆盖实际输入精度，
+ * 同时让整数年限仍显示为 35.0。
+ */
+const yearsFormatter = new Intl.NumberFormat("zh-CN", {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 4,
+});
+
 const numberFormatters = new Map();
 
 /**
@@ -66,4 +78,17 @@ export function formatNumber(value, digits = 2, { useGrouping = true } = {}) {
     return "—";
   }
   return getNumberFormatter(digits, useGrouping).format(value);
+}
+
+/**
+ * 将年限格式化为至少 1 位、最多 4 位小数。
+ *
+ * @param {number|null|undefined} value 年限。
+ * @returns {string} 格式化年限；null、undefined、NaN 或 Infinity 返回 “—”。
+ */
+export function formatYears(value) {
+  if (!isFormattable(value)) {
+    return "—";
+  }
+  return yearsFormatter.format(value);
 }

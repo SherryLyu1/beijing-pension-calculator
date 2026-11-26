@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { formatCurrency, formatNumber } from "../../src/utils/format.js";
+import { formatCurrency, formatNumber, formatYears } from "../../src/utils/format.js";
 
 describe("formatCurrency", () => {
   it("formats yuan with two decimals and thousands separators", () => {
@@ -28,5 +28,23 @@ describe("formatNumber", () => {
     expect(formatNumber(null)).toBe("—");
     expect(formatNumber(Number.NaN, 2)).toBe("—");
     expect(formatNumber(Number.NEGATIVE_INFINITY)).toBe("—");
+  });
+});
+
+describe("formatYears", () => {
+  it("keeps at least one decimal and preserves two-decimal years", () => {
+    expect(formatYears(35)).toBe("35.0");
+    expect(formatYears(17.5)).toBe("17.5");
+    expect(formatYears(17.95)).toBe("17.95");
+  });
+
+  it("rounds only beyond four decimals", () => {
+    expect(formatYears(17.12345)).toBe("17.1235");
+  });
+
+  it("returns a dash for missing or non-finite values", () => {
+    expect(formatYears(null)).toBe("—");
+    expect(formatYears(Number.NaN)).toBe("—");
+    expect(formatYears(Number.POSITIVE_INFINITY)).toBe("—");
   });
 });

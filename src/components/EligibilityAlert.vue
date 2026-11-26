@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from "vue";
-import { formatNumber } from "../utils/format.js";
+import { formatYears } from "../utils/format.js";
 
 const props = defineProps({
   eligible: { type: Boolean, default: false },
@@ -13,8 +13,8 @@ const hasValues = computed(
   () => Number.isFinite(props.minimumYears) && Number.isFinite(props.totalContributionYears),
 );
 
-const totalYearsText = computed(() => formatNumber(props.totalContributionYears, 1));
-const minimumYearsText = computed(() => formatNumber(props.minimumYears, 1));
+const totalYearsText = computed(() => formatYears(props.totalContributionYears));
+const minimumYearsText = computed(() => formatYears(props.minimumYears));
 </script>
 
 <template>
