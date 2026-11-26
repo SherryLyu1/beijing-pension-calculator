@@ -25,6 +25,7 @@
   - zod 4.x（升级以清 high 安全公告；Task 9 的 `safeParse` / `error.issues` 用法兼容）。
   - `@vue/test-utils` 钉 `2.4.6`，避免 Node 22+ 传递依赖。
   - Vitest 显式排除 `tests/e2e/**`，E2E 只由 Playwright 收集。
+  - Node 20 已 EOL；本机目前只有 20.20.2，先按 20 开发，V1.0 发布前升级到 Node 22 LTS（`.nvmrc`、CI、engines 同步）。
 
 **执行方式：** 每个任务按「写失败测试 → 运行确认失败 → 写最小实现 → 运行确认通过 → commit」执行。任务按顺序做，不要跳。
 
@@ -384,13 +385,14 @@ permissions:
 
 jobs:
   quality:
-    name: Lint & Format
+    name: Lint, Format & Audit
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version-file: .nvmrc
           cache: npm
       - run: npm ci
       - run: npm run lint
@@ -400,14 +402,15 @@ jobs:
   unit:
     name: Unit & Golden Tests
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      # 核心模块完成前先用 npm test；Task 8 后改为 npm run test:unit 启用覆盖率阈值
+      # Task 8 后改为 npm run test:unit，启用覆盖率阈值
       - run: npm test
       - name: Upload coverage
         if: always()
@@ -421,11 +424,12 @@ jobs:
   data:
     name: Data & Schema Tests
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version-file: .nvmrc
           cache: npm
       - run: npm ci
       - run: npm run test:data
@@ -433,16 +437,17 @@ jobs:
   build:
     name: Build Single File
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     needs: [unit]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version-file: .nvmrc
           cache: npm
       - run: npm ci
       - run: npm run build
-      - run: node scripts/check-single-file.mjs
+      - run: npm run check:single-file
       - uses: actions/upload-artifact@v4
         with:
           name: dist
@@ -452,14 +457,19 @@ jobs:
   e2e:
     name: E2E & Accessibility
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     needs: [build]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
       - name: Upload Playwright report
@@ -472,9 +482,14 @@ jobs:
 
   ci:
     name: CI Success
-    runs-on: ubuntu-latest
+    if: always()
     needs: [quality, unit, data, build, e2e]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
+      - name: Assert required jobs succeeded
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')
+        run: exit 1
       - run: echo "All checks passed"
 ```
 
@@ -946,7 +961,8 @@ git commit -m "chore: scaffold Vite + Vue project"
 
 **Files:**
 
-- Create: `.github/workflows/ci.yml`, `scripts/check-single-file.mjs`
+- Create: `.github/workflows/ci.yml`, `scripts/singleFileCheck.mjs`, `scripts/check-single-file.mjs`, `tests/unit/singleFileCheck.test.js`
+- Modify: `package.json`（增加 `check:single-file` 脚本）
 
 - [ ] **Step 1: 创建 `scripts/check-single-file.mjs`**
 
@@ -966,16 +982,20 @@ if (size > 5 * 1024 * 1024) {
 console.log("Single-file check passed");
 ```
 
+> 实际实现（commit `8390ef8`）已把纯逻辑拆到 `scripts/singleFileCheck.mjs`，CLI 使用 `fileURLToPath` + 递归 `readdir` 要求 `dist/` 只有 `index.html`，并新增 `tests/unit/singleFileCheck.test.js`。上面的初版代码仅用于说明需求，最终以仓库代码和测试为准。
+
 - [ ] **Step 2: 创建 `ci.yml`**
 
-内容与第 4.3 节一致。初次创建时先只启用 `quality`、`unit`、`build`、`ci` 四个 job；`data` 在 Task 9 后加入，`e2e` 在 Task 17 后加入。这样 CI 不会因为测试文件还没写而红。
+内容与第 4.3 节一致。初次创建时先只启用 `quality`、`unit`、`build`、`ci` 四个 job；`data` 在 Task 14 后加入，`e2e` 在 Task 17 后加入。这样 CI 不会因为测试文件还没写而红。实际实现（commit `8390ef8`）加强了 gate：`if: always()` + `needs.*.result` 断言；所有 job 加 `timeout-minutes: 15`，并使用 `node-version-file: .nvmrc`。
 
 - [ ] **Step 3: 本地验证**
 
-Run: `npm run lint && npm run format:check && npm test && npm run build && node scripts/check-single-file.mjs`
+Run: `npm run lint && npm run format:check && npm test && npm run build && npm run check:single-file`
 Expected: 全部通过，`dist/index.html` 存在。
 
 - [ ] **Step 4: 推送到 GitHub 并确认 CI 绿**
+
+> 如果还没有 GitHub remote，先在本地 commit；CI 实跑推迟到远程仓库创建后。
 
 ```bash
 git add .github/workflows/ci.yml scripts/check-single-file.mjs
@@ -2283,8 +2303,9 @@ git commit -m "feat: add local storage and import/export"
 
 **Files:**
 
-- Create: `tests/e2e/happyPath.spec.js`, `tests/e2e/override.spec.js`, `tests/e2e/accessibility.spec.js`, `tests/e2e/mobile.spec.js`, `scripts/check-single-file.mjs`
+- Create: `tests/e2e/happyPath.spec.js`, `tests/e2e/override.spec.js`, `tests/e2e/accessibility.spec.js`, `tests/e2e/mobile.spec.js`
 - Modify: `playwright.config.js`
+- Note: `scripts/check-single-file.mjs` 已在 Task 2 完成
 
 **E2E happy path:**
 
@@ -2309,8 +2330,8 @@ test("golden scenario", async ({ page }) => {
 
 - E2E 使用 fixture/内置测试数据？生产 `wageData.js` 是 2025 数据，黄金值基于 2026=12000。E2E 需要一个测试模式：URL `?fixture=golden` 时加载 `tests/fixtures/golden-case.json` 的工资数据；否则用生产数据。实现时在 `state.js` 读取 query 参数。测试里用 `page.goto("/?fixture=golden")`。
 - 其他 E2E：K=100%、数据页只读、覆盖、资格警示、过期警示、移动端、axe。
-- `check-single-file.mjs`：读取 `dist/index.html`，若包含 `<script src="http` 或 `<link rel="stylesheet" href="http` 则失败；若文件 > 5MB 警告。
-- offline：构建后 `file://` 打开，检查标题和关键文本。
+- 单文件检查已在 Task 2 完成：`npm run check:single-file` 要求 `dist/` 只有 `index.html`，并检查远程 script/link。Task 17 如需覆盖图片/字体/CSS，扩展 `scripts/singleFileCheck.mjs` 和对应测试。
+- offline：构建后 `file://` 打开，检查标题和关键文本；CI 的 e2e job 先从 build job 下载 `dist` artifact。
 
 **Commit:** `test: add E2E, accessibility and offline checks`
 
