@@ -1,3 +1,7 @@
+/**
+ * 基本养老金计发月数表。
+ * 来源：国发〔2005〕38号附件（S01），最后核验 2026-11-26。
+ */
 export const PAYMENT_MONTHS = Object.freeze({
   40: 233,
   41: 230,
@@ -33,9 +37,10 @@ export const PAYMENT_MONTHS = Object.freeze({
 });
 
 export function getPaymentMonths(retirementAge) {
-  const value = PAYMENT_MONTHS[retirementAge];
-  if (value == null) {
-    throw new Error(`Unsupported retirement age: ${retirementAge}`);
+  if (!Number.isInteger(retirementAge) || !Object.hasOwn(PAYMENT_MONTHS, retirementAge)) {
+    throw new RangeError(
+      `Unsupported retirement age: ${retirementAge} (supported integer ages: 40-70)`,
+    );
   }
-  return value;
+  return PAYMENT_MONTHS[retirementAge];
 }
