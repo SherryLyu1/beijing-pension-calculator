@@ -8,6 +8,7 @@ import {
   exportState,
   importState,
   clearState,
+  validateWageOverride,
 } from "../../src/data/storage.js";
 
 const KEY = STORAGE_KEY;
@@ -427,6 +428,46 @@ describe("growthRate validation", () => {
   it.each([-0.01, 0.2001, Number.NaN, 1])("rejects the out-of-bounds value %s", (growthRate) => {
     expect(() => saveState(stateWith({ growthRate }))).toThrow(/无法保存/);
     expect(localStorage.getItem(KEY)).toBeNull();
+  });
+});
+
+describe("validateWageOverride", () => {
+  it("returns the parsed value for a valid override", () => {
+    const result = validateWageOverride({
+      year: 2026,
+      contributionWage: 13000,
+      pensionBase: null,
+      remark: "假设",
+    });
+
+    expect(result.ok).toBe(true);
+    expect(result.errors).toEqual([]);
+    expect(result.value).toMatchObject({
+      year: 2026,
+      contributionWage: 13000,
+      pensionBase: null,
+      remark: "假设",
+    });
+  });
+
+  it("accepts an override with only one positive wage", () => {
+    expect(validateWageOverride({ year: 2026, pensionBase: 12000 }).ok).toBe(true);
+  });
+
+  it("returns Chinese errors and a null value for invalid input", () => {
+    const result = validateWageOverride({ year: 2026 });
+
+    expect(result.ok).toBe(false);
+    expect(result.errors[0]).toContain("至少填写一项");
+    expect(result.value).toBeNull();
+  });
+
+  it("rejects a non-integer year", () => {
+    const result = validateWageOverride({ year: 2026.5, contributionWage: 13000 });
+
+    expect(result.ok).toBe(false);
+    expect(result.errors).not.toEqual([]);
+    expect(result.value).toBeNull();
   });
 });
 

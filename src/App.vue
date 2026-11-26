@@ -4,15 +4,19 @@ import { createAppState } from "./app/state.js";
 import InputField from "./components/InputField.vue";
 import FixedParameter from "./components/FixedParameter.vue";
 import ResultPanel from "./components/ResultPanel.vue";
+import DataAssumptionsPage from "./components/DataAssumptionsPage.vue";
 import { MODEL_CONFIG } from "./config/modelConfig.js";
+import { WAGE_DATA } from "./data/wageData.js";
 
 const {
   currentYear,
   inputs,
   growthRate,
+  wageOverrides,
   touched,
   activeTab,
   storageError,
+  overrideError,
   calcError,
   dataInfo,
   validation,
@@ -25,6 +29,8 @@ const {
   result,
   reset,
   clearInputs,
+  addWageOverride,
+  removeWageOverride,
 } = createAppState();
 
 const FIELD_LABELS = {
@@ -458,24 +464,15 @@ const derivedRows = computed(() => [
       tabindex="0"
       aria-labelledby="tab-data"
     >
-      <div class="card">
-        <h2 class="card__title">数据与假设</h2>
-        <dl class="meta-grid">
-          <div class="meta-item">
-            <dt>数据版本</dt>
-            <dd>{{ dataInfo.version }}</dd>
-          </div>
-          <div class="meta-item">
-            <dt>数据截止年份</dt>
-            <dd>{{ dataInfo.cutoff }} 年</dd>
-          </div>
-          <div class="meta-item">
-            <dt>最后核验日期</dt>
-            <dd>{{ dataInfo.lastVerified }}</dd>
-          </div>
-        </dl>
-        <p class="placeholder-text">数据表与高级覆盖将在 Task 13 完成。</p>
-      </div>
+      <DataAssumptionsPage
+        :data-info="dataInfo"
+        :wage-data="WAGE_DATA"
+        :overrides="wageOverrides"
+        :current-year="currentYear"
+        :error="overrideError"
+        @add-override="addWageOverride"
+        @remove-override="removeWageOverride"
+      />
     </section>
 
     <section

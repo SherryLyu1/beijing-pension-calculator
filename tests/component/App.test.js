@@ -125,12 +125,27 @@ describe("App", () => {
     expect(wrapper.get("#panel-calc").attributes("style")).toContain("display: none");
     expect(wrapper.text()).toContain("2025.1");
     expect(wrapper.text()).toContain("2025");
-    expect(wrapper.text()).toContain("数据表与高级覆盖将在 Task 13 完成");
+    expect(wrapper.find('[data-testid="wage-data-table"]').exists()).toBe(true);
+    expect(wrapper.text()).toContain("高级：覆盖某一年数据（用于假设分析）");
 
     await wrapper.get('[data-testid="tab-sources"]').trigger("click");
     await nextTick();
     expect(wrapper.get("#panel-sources").attributes("style") ?? "").not.toContain("display: none");
     expect(wrapper.text()).toContain("来源页将在 Task 14 完成");
+  });
+
+  it("shows a read-only wage table with no built-in edit or delete buttons", async () => {
+    const wrapper = mount(App);
+
+    await wrapper.get('[data-testid="tab-data"]').trigger("click");
+    await nextTick();
+
+    const table = wrapper.get('[data-testid="wage-data-table"]');
+    expect(table.text()).toContain("11,937");
+    expect(table.text()).toContain("12,049");
+    expect(table.text()).toContain("内置官方");
+    expect(table.findAll("button")).toHaveLength(0);
+    expect(wrapper.text()).toContain("高级：覆盖某一年数据（用于假设分析）");
   });
 
   it("moves between tabs with arrow keys and roving tabindex", async () => {

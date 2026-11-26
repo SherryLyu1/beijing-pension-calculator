@@ -17,7 +17,7 @@ const DEFAULT_GROWTH_RATE = 0.02;
  */
 const wageOverrideSchema = z
   .object({
-    year: z.number().int(),
+    year: z.number().int("年份必须为整数"),
     contributionWage: z.number().positive().nullish(),
     pensionBase: z.number().positive().nullish(),
     remark: z.string().optional(),
@@ -26,6 +26,28 @@ const wageOverrideSchema = z
   .refine((override) => override.contributionWage != null || override.pensionBase != null, {
     message: "缴费工资或计发基数至少填写一项正数",
   });
+
+/**
+ * 校验单条用户工资覆盖记录，供状态层与覆盖编辑器复用。
+ *
+ * 与保存/导入使用同一份 wageOverrideSchema；保存与导入仍是严格的整体校验，
+ * 这里只校验单条记录，不改变原有严格行为。
+ *
+ * @param {unknown} input 待校验的覆盖记录。
+ * @returns {{ ok: boolean, errors: string[], value: object|null }} 校验结果；
+ *   成功时 value 为解析后的记录，失败时 value 为 null。
+ */
+export function validateWageOverride(input) {
+  const result = wageOverrideSchema.safeParse(input);
+  if (result.success) {
+    return { ok: true, errors: [], value: result.data };
+  }
+  return {
+    ok: false,
+    errors: result.error.issues.map((issue) => issue.message),
+    value: null,
+  };
+}
 
 const wageOverridesSchema = z.array(wageOverrideSchema).superRefine((overrides, ctx) => {
   const seen = new Set();

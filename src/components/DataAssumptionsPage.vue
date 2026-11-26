@@ -1,0 +1,76 @@
+<script setup>
+import { computed } from "vue";
+import WageDataTable from "./WageDataTable.vue";
+import OverrideEditor from "./OverrideEditor.vue";
+
+const props = defineProps({
+  dataInfo: { type: Object, default: () => ({}) },
+  wageData: { type: Array, default: () => [] },
+  overrides: { type: Array, default: () => [] },
+  currentYear: { type: Number, default: null },
+  error: { type: String, default: "" },
+});
+
+const emit = defineEmits(["add-override", "remove-override"]);
+
+const info = computed(() => props.dataInfo ?? {});
+
+/** 内置数据截止年份落后当前测算年份 2 年及以上时提示数据可能过期。 */
+const isStale = computed(
+  () =>
+    Number.isFinite(props.currentYear) &&
+    Number.isFinite(info.value.cutoff) &&
+    props.currentYear - info.value.cutoff >= 2,
+);
+
+const cutoffText = computed(() =>
+  Number.isFinite(info.value.cutoff) ? `${info.value.cutoff} 年` : "—",
+);
+const versionText = computed(() => info.value.version ?? "—");
+const lastVerifiedText = computed(() => info.value.lastVerified ?? "—");
+</script>
+
+<template>
+  <div class="data-assumptions" data-testid="data-assumptions-page">
+    <section class="card">
+      <h2 class="card__title">数据与假设</h2>
+      <dl class="meta-grid">
+        <div class="meta-item">
+          <dt>数据版本</dt>
+          <dd data-testid="data-version">{{ versionText }}</dd>
+        </div>
+        <div class="meta-item">
+          <dt>数据截止年份</dt>
+          <dd data-testid="data-cutoff">{{ cutoffText }}</dd>
+        </div>
+        <div class="meta-item">
+          <dt>最后核验日期</dt>
+          <dd data-testid="data-last-verified">{{ lastVerifiedText }}</dd>
+        </div>
+      </dl>
+
+      <p v-if="isStale" class="alert alert--warning" data-testid="data-stale-warning" role="status">
+        内置数据可能过期，请检查新版本
+      </p>
+
+      <p class="field-description">
+        内置数据由项目维护者随版本更新；普通用户无需编辑工资数据。需要做假设分析时，可使用下方的高级覆盖。
+      </p>
+    </section>
+
+    <section class="card">
+      <h2 class="card__title">年度工资数据</h2>
+      <WageDataTable :wage-data="wageData" :overrides="overrides" />
+    </section>
+
+    <section class="card">
+      <h2 class="card__title">高级覆盖</h2>
+      <OverrideEditor
+        :overrides="overrides"
+        :error="error"
+        @add-override="emit('add-override', $event)"
+        @remove-override="emit('remove-override', $event)"
+      />
+    </section>
+  </div>
+</template>

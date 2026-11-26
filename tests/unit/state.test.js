@@ -215,3 +215,109 @@ describe("createAppState", () => {
     expect(state.touched).toEqual({});
   });
 });
+
+describe("wage overrides", () => {
+  it("adds a normalized override and persists it", async () => {
+    const state = createAppState({ currentYear: 2026 });
+    fillValid(state);
+    await nextTick();
+
+    const result = state.addWageOverride({
+      year: 2026,
+      contributionWage: 13000,
+      pensionBase: null,
+      remark: "假设分析",
+    });
+
+    expect(result).toEqual({ ok: true, errors: [] });
+    expect(state.overrideError.value).toBe("");
+    expect(state.wageOverrides.value).toHaveLength(1);
+
+    const added = state.wageOverrides.value[0];
+    expect(added.year).toBe(2026);
+    expect(added.contributionWage).toBe(13000);
+    expect(added.pensionBase).toBeNull();
+    expect(added.remark).toBe("假设分析");
+    expect(typeof added.updatedAt).toBe("string");
+    expect(new Date(added.updatedAt).toISOString()).toBe(added.updatedAt);
+
+    await nextTick();
+    expect(readStoredState().wageOverrides).toEqual(state.wageOverrides.value);
+  });
+
+  it("normalizes a missing remark and updated timestamp", async () => {
+    const state = createAppState({ currentYear: 2026 });
+    fillValid(state);
+
+    state.addWageOverride({ year: 2027, pensionBase: 12500 });
+    await nextTick();
+
+    const added = state.wageOverrides.value[0];
+    expect(added.contributionWage).toBeNull();
+    expect(added.remark).toBe("");
+    expect(new Date(added.updatedAt).toISOString()).toBe(added.updatedAt);
+  });
+
+  it("rejects a duplicate year without mutating the overrides", async () => {
+    const state = createAppState({ currentYear: 2026 });
+    fillValid(state);
+    state.addWageOverride({ year: 2026, contributionWage: 13000 });
+    await nextTick();
+
+    const result = state.addWageOverride({ year: 2026, contributionWage: 14000 });
+
+    expect(result.ok).toBe(false);
+    expect(result.errors).toEqual(["该年份已有覆盖，请先删除"]);
+    expect(state.overrideError.value).toBe("该年份已有覆盖，请先删除");
+    expect(state.wageOverrides.value).toHaveLength(1);
+    expect(state.wageOverrides.value[0].contributionWage).toBe(13000);
+    expect(readStoredState().wageOverrides).toHaveLength(1);
+  });
+
+  it("rejects an override with no wage value", async () => {
+    const state = createAppState({ currentYear: 2026 });
+    fillValid(state);
+
+    const result = state.addWageOverride({ year: 2026 });
+
+    expect(result.ok).toBe(false);
+    expect(result.errors[0]).toContain("至少填写一项");
+    expect(state.overrideError.value).toContain("至少填写一项");
+    expect(state.wageOverrides.value).toEqual([]);
+  });
+
+  it("rejects a non-integer year", async () => {
+    const state = createAppState({ currentYear: 2026 });
+    fillValid(state);
+
+    const result = state.addWageOverride({ year: 2026.5, contributionWage: 13000 });
+
+    expect(result.ok).toBe(false);
+    expect(state.overrideError.value).toContain("年份必须为整数");
+    expect(state.wageOverrides.value).toEqual([]);
+  });
+
+  it("removes an override, clears the error and persists the change", async () => {
+    const state = createAppState({ currentYear: 2026 });
+    fillValid(state);
+    state.addWageOverride({ year: 2026, contributionWage: 13000 });
+    await nextTick();
+    state.addWageOverride({ year: 2026, contributionWage: 14000 });
+    expect(state.overrideError.value).not.toBe("");
+
+    const removed = state.removeWageOverride(2026);
+
+    expect(removed).toBe(true);
+    expect(state.wageOverrides.value).toEqual([]);
+    expect(state.overrideError.value).toBe("");
+
+    await nextTick();
+    expect(readStoredState().wageOverrides).toEqual([]);
+  });
+
+  it("returns false when removing an unknown year", () => {
+    const state = createAppState({ currentYear: 2026 });
+
+    expect(state.removeWageOverride(2030)).toBe(false);
+  });
+});

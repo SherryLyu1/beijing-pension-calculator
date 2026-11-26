@@ -1,7 +1,7 @@
 import { computed, nextTick, reactive, ref, toRaw, watch } from "vue";
 import { calculateScenario } from "../calculator/scenario.js";
 import { validateInputs } from "../calculator/validation.js";
-import { clearState, loadState, saveState } from "../data/storage.js";
+import { clearState, loadState, saveState, validateWageOverride } from "../data/storage.js";
 import { WAGE_DATA, WAGE_DATA_LAST_VERIFIED, WAGE_DATA_VERSION } from "../data/wageData.js";
 import { MODEL_CONFIG } from "../config/modelConfig.js";
 
@@ -98,6 +98,7 @@ export function createAppState({ currentYear = new Date().getFullYear() } = {}) 
   const touched = reactive({});
   const activeTab = ref("calc");
   const storageError = ref("");
+  const overrideError = ref("");
 
   // 重新加载时，已保存的非空输入视为用户已交互，立即显示持久化的错误。
   // 只遍历本地存储中的字段，避免把默认值（如 60% 的 K）也标记为已交互。
@@ -276,6 +277,7 @@ export function createAppState({ currentYear = new Date().getFullYear() } = {}) 
       delete touched[key];
     }
     storageError.value = "";
+    overrideError.value = "";
     lastValidGrowthRate = DEFAULT_GROWTH_RATE;
     // 若重置没有产生任何变化（watch 不会触发），也要解除抑制标记。
     nextTick(() => {
@@ -296,6 +298,53 @@ export function createAppState({ currentYear = new Date().getFullYear() } = {}) 
     }
   }
 
+  /**
+   * 添加一条用户工资覆盖记录。
+   *
+   * 校验通过后补充 updatedAt 并写入响应式数组；持久化由既有的深度 watcher
+   * 负责，函数本身不直接写存储，也绝不写入任何预测值。
+   *
+   * @param {object} input 覆盖记录，至少包含整数 year 与一个正数工资口径。
+   * @returns {{ ok: boolean, errors: string[] }} 操作结果。
+   */
+  function addWageOverride(input) {
+    const validationResult = validateWageOverride(input);
+    if (!validationResult.ok) {
+      overrideError.value = validationResult.errors[0] ?? "覆盖数据无效";
+      return { ok: false, errors: validationResult.errors };
+    }
+
+    const normalized = validationResult.value;
+    if (wageOverrides.value.some((override) => override.year === normalized.year)) {
+      const message = "该年份已有覆盖，请先删除";
+      overrideError.value = message;
+      return { ok: false, errors: [message] };
+    }
+
+    wageOverrides.value.push({
+      year: normalized.year,
+      contributionWage: normalized.contributionWage ?? null,
+      pensionBase: normalized.pensionBase ?? null,
+      remark: normalized.remark ?? "",
+      updatedAt: new Date().toISOString(),
+    });
+    overrideError.value = "";
+    return { ok: true, errors: [] };
+  }
+
+  /**
+   * 删除指定年份的用户覆盖记录。
+   *
+   * @param {number} year 要删除的年份。
+   * @returns {boolean} 是否确实删除了记录。
+   */
+  function removeWageOverride(year) {
+    const before = wageOverrides.value.length;
+    wageOverrides.value = wageOverrides.value.filter((override) => override.year !== year);
+    overrideError.value = "";
+    return wageOverrides.value.length < before;
+  }
+
   return {
     currentYear,
     inputs,
@@ -304,6 +353,7 @@ export function createAppState({ currentYear = new Date().getFullYear() } = {}) 
     touched,
     activeTab,
     storageError,
+    overrideError,
     calcError,
     dataInfo,
     validation,
@@ -318,5 +368,7 @@ export function createAppState({ currentYear = new Date().getFullYear() } = {}) 
     result,
     reset,
     clearInputs,
+    addWageOverride,
+    removeWageOverride,
   };
 }

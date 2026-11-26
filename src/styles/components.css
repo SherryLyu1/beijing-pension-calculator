@@ -195,6 +195,12 @@
   color: var(--color-danger);
 }
 
+.alert--warning {
+  border: 1px solid #fcd34d;
+  background: #fffbeb;
+  color: #92400e;
+}
+
 .alert__title {
   margin: 0 0 4px;
   font-weight: 600;
@@ -227,6 +233,172 @@
 
 .button--secondary {
   border-color: #9ca3af;
+}
+
+.button--small {
+  padding: 4px 10px;
+  font-size: 0.85rem;
+}
+
+.button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.button:disabled:hover {
+  background: #fff;
+}
+
+.data-source-badge {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.data-source-badge--builtin {
+  background: #e0f2fe;
+  color: #075985;
+}
+
+.data-source-badge--override {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.data-source-badge--forecast {
+  background: #ede9fe;
+  color: #5b21b6;
+}
+
+.data-source-badge--approximate {
+  background: #f3f4f6;
+  color: #4b5563;
+}
+
+.wage-table-wrapper {
+  overflow-x: auto;
+}
+
+.wage-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.wage-table th,
+.wage-table td {
+  padding: 8px;
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.wage-table thead th {
+  background: var(--color-fixed-bg);
+  color: #4b5563;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.wage-table__number {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.wage-table__source {
+  min-width: 220px;
+}
+
+.wage-table__link {
+  color: #1d4ed8;
+  white-space: nowrap;
+}
+
+.override-editor {
+  margin-top: 4px;
+}
+
+.override-editor__summary {
+  cursor: pointer;
+  padding: 8px 0;
+  font-weight: 600;
+}
+
+.override-editor__note {
+  margin-bottom: 12px;
+}
+
+.override-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.override-form__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.override-form__confirm {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 0.9rem;
+}
+
+.override-list {
+  margin-top: 20px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border);
+}
+
+.override-list__title {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+
+.override-list__items {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.override-list__item {
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-fixed-bg);
+}
+
+.override-list__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.override-list__year {
+  font-weight: 600;
+}
+
+.override-list__values,
+.override-list__remark,
+.override-list__updated {
+  margin: 4px 0 0;
+  color: #4b5563;
+  font-size: 0.85rem;
+}
+
+.override-list__item .button {
+  margin-top: 8px;
 }
 
 .result-card {
@@ -384,7 +556,8 @@
   .fixed-grid,
   .derived-grid,
   .meta-grid,
-  .result-grid {
+  .result-grid,
+  .override-form__grid {
     grid-template-columns: 1fr;
   }
 
