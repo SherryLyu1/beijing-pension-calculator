@@ -1,3 +1,5 @@
+import { MODEL_CONFIG } from "./modelConfig.js";
+
 /**
  * 基本养老金计发月数表。
  * 来源：国发〔2005〕38号附件（S01），最后核验 2026-11-26。
@@ -37,9 +39,12 @@ export const PAYMENT_MONTHS = Object.freeze({
 });
 
 export function getPaymentMonths(retirementAge) {
-  if (!Number.isInteger(retirementAge) || !Object.hasOwn(PAYMENT_MONTHS, retirementAge)) {
+  if (
+    !Number.isInteger(retirementAge) ||
+    !Object.prototype.hasOwnProperty.call(PAYMENT_MONTHS, retirementAge)
+  ) {
     throw new RangeError(
-      `Unsupported retirement age: ${retirementAge} (supported integer ages: 40-70)`,
+      `Unsupported retirement age: ${retirementAge} (supported integer ages: ${MODEL_CONFIG.retirementAgeMin}-${MODEL_CONFIG.retirementAgeMax})`,
     );
   }
   return PAYMENT_MONTHS[retirementAge];

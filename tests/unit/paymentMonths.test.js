@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { getPaymentMonths, PAYMENT_MONTHS } from "../../src/config/paymentMonths.js";
+import { MODEL_CONFIG } from "../../src/config/modelConfig.js";
 
 describe("getPaymentMonths", () => {
   it.each([
@@ -18,9 +19,12 @@ describe("getPaymentMonths", () => {
     expect(() => getPaymentMonths(age)).toThrow("Unsupported retirement age");
   });
 
-  it.each(["constructor", "60", undefined])("throws for non-integer or inherited key %s", (age) => {
-    expect(() => getPaymentMonths(age)).toThrow("Unsupported retirement age");
-  });
+  it.each(["constructor", "60", undefined])(
+    "rejects non-integer input %s before table lookup",
+    (age) => {
+      expect(() => getPaymentMonths(age)).toThrow("Unsupported retirement age");
+    },
+  );
 });
 
 describe("PAYMENT_MONTHS table", () => {
@@ -28,6 +32,15 @@ describe("PAYMENT_MONTHS table", () => {
     const ages = Object.keys(PAYMENT_MONTHS).map(Number);
     expect(ages).toEqual(Array.from({ length: 31 }, (_, i) => 40 + i));
     expect(ages).toHaveLength(31);
+  });
+
+  it("matches the configured retirement age range", () => {
+    const ages = Object.keys(PAYMENT_MONTHS).map(Number);
+    const expected = Array.from(
+      { length: MODEL_CONFIG.retirementAgeMax - MODEL_CONFIG.retirementAgeMin + 1 },
+      (_, i) => MODEL_CONFIG.retirementAgeMin + i,
+    );
+    expect(ages).toEqual(expected);
   });
 
   it("decreases strictly as retirement age rises", () => {
