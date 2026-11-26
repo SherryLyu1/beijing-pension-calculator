@@ -15,9 +15,11 @@ import { getPaymentMonths } from "../config/paymentMonths.js";
  * 编排完整测算场景：年龄时间轴 → 工资序列 → 缴费成本与个人账户 → 养老金 →
  * 领取资格与回本年限。
  *
- * 工资数据来源优先级（规格 4.4）：用户覆盖 > 内置官方数据 > 预测 > 近似，
- * 该优先级由 buildWageSeries 统一处理；本函数只传入合并后的记录。缴费年限从
- * currentYear + 1 起算到退休年份（含），因此当年记录仅作为预测锚点，不计入未来缴费。
+ * 工资数据来源优先级（规格 4.4）分两级处理：
+ * - mergeWageData：用户覆盖（override）> 内置官方数据（builtin）；
+ * - buildWageSeries：预测（forecast）> 近似（approximate）。
+ * 本函数只负责合并记录并把合并结果交给序列生成。缴费年限从 currentYear + 1 起算到
+ * 退休年份（含），因此当年记录仅作为预测锚点，不计入未来缴费。
  *
  * @param {object} input
  * @param {number} input.currentYear 当前测算年份（整数）。
@@ -35,8 +37,10 @@ import { getPaymentMonths } from "../config/paymentMonths.js";
  * @param {boolean} [input.fallbackEnabled=true] 目标序列无锚点时是否允许跨序列近似。
  * @returns {object} 测算结果，关键字段：
  *   - currentAge/retirementYear/futureYears/retirementPreviousYear：时间轴；
- *   - paymentMonths：计发月数；
- *   - annualRows：逐年缴费工资、成本与账户新增；
+ *   - paymentMonths：计发月数（月）；
+ *   - annualRows：逐未来缴费年记录，每条含 year（年）、contributionWage（缴费工资，元/月）、
+ *     pensionBase（计发基数，元/月）、contributionSource/pensionSource（数据来源）、
+ *     annualCost（年缴费成本，元/年）、annualAccountIncrease（个人账户年新增，元/年）；
  *   - sumFutureWages：未来缴费工资合计（元）；
  *   - futureContributionCost/totalInvestment：未来缴费成本与总投入（元）；
  *   - futureAccountIncrease/retirementAccountBalance：账户新增与退休时余额（元）；
@@ -48,6 +52,7 @@ import { getPaymentMonths } from "../config/paymentMonths.js";
  *   - paybackYears：静态回本年限（年）；
  *   - minimumYears/eligible：最低缴费年限（年）与是否达标。
  * @throws {RangeError} lifeExpectancy 小于 retirementAge 时。
+ * @throws {RangeError} 月养老金合计为 0 时（由 calculatePaybackYears 抛出）。
  * @throws {Error} 缴费区间或退休上一年缺少工资/计发基数数据时。
  */
 export function calculateScenario(input) {
@@ -84,8 +89,12 @@ export function calculateScenario(input) {
   const contributionYears = series.filter(
     (row) => row.year >= timeline.startYear && row.year <= timeline.retirementYear,
   );
-  if (contributionYears.some((row) => row.contributionWage == null || row.pensionBase == null)) {
-    throw new Error("Missing wage data");
+  const missingRow = contributionYears.find(
+    (row) => row.contributionWage == null || row.pensionBase == null,
+  );
+  if (missingRow) {
+    const field = missingRow.contributionWage == null ? "contributionWage" : "pensionBase";
+    throw new Error(`Missing wage data for ${missingRow.year} (${field})`);
   }
 
   const annualRows = contributionYears.map((row) => ({
@@ -116,9 +125,12 @@ export function calculateScenario(input) {
     timeline.futureYears,
   );
   const retirementPreviousRow = series.find((row) => row.year === timeline.retirementPreviousYear);
-  if (!retirementPreviousRow || retirementPreviousRow.pensionBase == null) {
+  // buildWageSeries 始终生成 startYear 到 retirementYear 的连续年份，
+  // 而 retirementPreviousYear >= startYear，因此该行必然存在。
+  if (retirementPreviousRow.pensionBase == null) {
     throw new Error("Missing pension base for retirement previous year");
   }
+  // indexedWage 必须与 calculateBasicPension 内部的 pensionBase * averageIndex 一致。
   const indexedWage = retirementPreviousRow.pensionBase * averageIndex;
   const basicPension = calculateBasicPension(
     retirementPreviousRow.pensionBase,
@@ -130,7 +142,7 @@ export function calculateScenario(input) {
   const eligibility = checkEligibility(totalContributionYears, timeline.retirementYear);
   const totalInvestment = historicalContribution + futureContributionCost;
   const paybackYears = calculatePaybackYears(totalInvestment, totalPension);
-  const payoutYears = Math.max(lifeExpectancy - retirementAge, 0);
+  const payoutYears = lifeExpectancy - retirementAge;
 
   return {
     ...timeline,

@@ -35,7 +35,11 @@
     "totalPension": 7748.3873,
     "futureCost": 564553.2508,
     "totalInvestment": 644553.2508,
-    "paybackYears": 6.9321,
+    "totalContributionYears": 35,
+    "paymentMonths": 139,
+    "payoutYears": 25,
+    "futurePensionStatic": 2324516.187,
+    "paybackYears": 6.9321226,
     "minimumYears": 20,
     "eligible": true
   }

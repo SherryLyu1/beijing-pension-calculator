@@ -26,7 +26,7 @@ export function calculateAnnualPersonalAccountIncrease(contributionWage, coeffic
  * @param {number} futureIndex 未来缴费指数。
  * @param {number} futureYears 未来计划缴费年限（年）。
  * @returns {number} 加权的平均缴费指数。
- * @throws {RangeError} 当 historicalYears + futureYears <= 0；本函数只做除零防护，负年限/NaN 由调用方保证。
+ * @throws {RangeError} 当 historicalYears + futureYears <= 0；本函数只校验 historicalYears + futureYears > 0；NaN 由调用方保证。
  */
 export function calculateAverageContributionIndex(
   historicalIndex,
@@ -67,7 +67,7 @@ export function calculateBasicPension(pensionBase, averageIndex, totalContributi
  * @param {number} accountBalance 个人账户储存额（元）。
  * @param {number} paymentMonths 计发月数（月）。
  * @returns {number} 月个人账户养老金（元/月）。
- * @throws {RangeError} 当 paymentMonths <= 0；本函数只做除零防护，paymentMonths 由 getPaymentMonths 保证为正。
+ * @throws {RangeError} 当 paymentMonths <= 0；本函数只校验 paymentMonths > 0；NaN 由调用方保证。
  */
 export function calculatePersonalAccountPension(accountBalance, paymentMonths) {
   if (paymentMonths <= 0) throw new RangeError("paymentMonths must be greater than 0");
