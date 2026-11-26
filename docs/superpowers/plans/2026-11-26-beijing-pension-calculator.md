@@ -1781,9 +1781,10 @@ git commit -m "feat: add eligibility and payback"
 **Files:**
 
 - Create: `src/calculator/scenario.js`, `tests/fixtures/golden-case.json`
-- Test: `tests/unit/goldenCase.test.js`
+- Test: `tests/unit/goldenCase.test.js`, `tests/unit/scenario.test.js`
+- Modify: `.github/workflows/ci.yml`
 
-> 写场景/E2E 断言前，先同步规格 4.4/12.2 的近似描述：目标口径有锚点时 forecast 优先，无锚点才 approximate。
+> 代码/测试已按「目标口径有锚点时 forecast 优先，无锚点才 approximate」实现；规格 4.4/12.2 的文字待同步（不阻塞）。
 
 - [ ] **Step 1: 写夹具和失败测试**
 
@@ -1827,7 +1828,11 @@ git commit -m "feat: add eligibility and payback"
     "totalPension": 7748.3873,
     "futureCost": 564553.2508,
     "totalInvestment": 644553.2508,
-    "paybackYears": 6.9321,
+    "totalContributionYears": 35,
+    "paymentMonths": 139,
+    "payoutYears": 25,
+    "futurePensionStatic": 2324516.187,
+    "paybackYears": 6.9321226,
     "minimumYears": 20,
     "eligible": true
   }
@@ -1995,6 +2000,8 @@ export function calculateScenario(input) {
   };
 }
 ```
+
+> 实际实现（commit `12a26ff`）在参考代码上增加了：golden 的 `totalContributionYears` / `paymentMonths` / `payoutYears` / `futurePensionStatic` 和 `annualRows` 断言；`tests/unit/scenario.test.js` 覆盖三条错误路径、averageIndex 接线、override 接线；删除 `Math.max(...,0)` 和 `!retirementPreviousRow` 死分支；缺失工资错误带年份/字段。以仓库代码为准。
 
 - [ ] **Step 4: 运行测试**
 
