@@ -27,6 +27,7 @@
   - Vitest 显式排除 `tests/e2e/**`，E2E 只由 Playwright 收集。
   - Node 20 已 EOL；本机目前只有 20.20.2，先按 20 开发，V1.0 发布前升级到 Node 22 LTS（`.nvmrc`、CI、engines 同步）。
   - 跨口径优先级：用户覆盖 > 内置 > 预测 > 近似；近似只在目标口径没有锚点时使用。规格 4.4/12.2 的「只覆盖缴费口径 → 近似」示例需要在 Task 8 前澄清。
+  - 错误类型约定：非整数/类型错误用 `TypeError`，范围/关系错误用 `RangeError`；参考代码中的 `Error` 以仓库实现为准。
 
 **执行方式：** 每个任务按「写失败测试 → 运行确认失败 → 写最小实现 → 运行确认通过 → commit」执行。任务按顺序做，不要跳。
 
@@ -272,7 +273,7 @@ beijing-pension-calculator/
 | 累计缴费年限     |        35 |
 | 资格             |      符合 |
 
-K=100% 对照：账户新增 376368.83、账户养老金 3427.11、基础养老金 6369.41、首月 9796.53、成本 940922.08、回本 8.68。
+K=100% 对照：账户新增 376368.83、账户养老金 3427.11、基础养老金 6369.41、首月 9796.53、成本 940922.08、回本 8.68（累计投入含历史 80,000；只算未来成本为 8.00）。
 
 **规则：** 黄金值只有在模型口径变更并更新 CHANGELOG 后才能改，不能为了让测试通过而改预期。
 
@@ -1965,7 +1966,7 @@ export function calculateScenario(input) {
   );
   const totalPension = calculateTotalPension(basicPension, personalAccountPension);
 
-  const minimumYears = checkEligibility(totalContributionYears, timeline.retirementYear);
+  const eligibility = checkEligibility(totalContributionYears, timeline.retirementYear);
   const totalInvestment = historicalContribution + futureContributionCost;
   const paybackYears = calculatePaybackYears(totalInvestment, totalPension);
   const payoutYears = Math.max(lifeExpectancy - retirementAge, 0);
@@ -1989,8 +1990,8 @@ export function calculateScenario(input) {
     payoutYears,
     totalInvestment,
     paybackYears,
-    minimumYears: minimumYears.minimumYears,
-    eligible: minimumYears.eligible,
+    minimumYears: eligibility.minimumYears,
+    eligible: eligibility.eligible,
   };
 }
 ```
