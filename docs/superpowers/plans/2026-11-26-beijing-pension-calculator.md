@@ -2285,6 +2285,15 @@ git commit -m "feat: add local storage and import/export"
 - 个人账户口径说明、非整岁披露、过渡性养老金披露。
 - 测试：黄金夹具下显示 7748.39；资格不足时警示文案出现。
 
+> **实际落地（commits `bdc91de` + `1293f78` + `fbb73e1` + `a97b547`，规格与代码审查均已通过）：**
+>
+> - 四个展示组件拆分完成；结果网格展示 15 项，首月养老金带原始 `data-value`；资格不足为红色警示，满足为中性提示；个人账户披露明确写出「缴费基数（缴费口径社平工资 × K）的 8%，随 K 变化」。
+> - 来源编号纠正：个人账户 → S01、S03；数据 → S04、S05；不计利息 → S09/V1.1；过渡性养老金 → S01；静态名义值不强行引来源；补「政策可能调整，以官方发布为准」。
+> - 修复审查发现：`calcError` 时不再显示「填写完整参数」提示；历史投入缺失时标签改为「累计投入（仅未来成本）」并同时提示回本与累计投入；资格提示改为常驻 `role="status"` + `aria-live="polite"`；`dataInfo: null`、部分结果、`payoutYears: null` 均安全回退。
+> - 年限显示改为「至少 1 位、最多 4 位」，避免 17.95 被显示成 18.0 后出现「18.0 低于 18.0」。
+> - 测试：276 个通过；`ResultPanel.test.js` 12 项，覆盖黄金值、双单位、live region、小数年限、null dataInfo、部分结果、历史成本提示。
+> - 遗留 Minor：页面级 `result: null → 有效结果` 时 live region 仍随结果卡片整体挂载；App 层 `calcError` 传递与根路径 banner 分支缺少集成测试。留待 Task 17。
+
 **Commit:** `feat: add result panel and warnings`
 
 ---
