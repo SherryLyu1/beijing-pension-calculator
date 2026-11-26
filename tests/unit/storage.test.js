@@ -1,6 +1,7 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import {
   SCHEMA_VERSION,
+  STORAGE_KEY,
   defaultState,
   saveState,
   loadState,
@@ -9,7 +10,7 @@ import {
   clearState,
 } from "../../src/data/storage.js";
 
-const KEY = "pension-state";
+const KEY = STORAGE_KEY;
 
 const baseState = {
   inputs: { birthYear: 1991 },
@@ -17,13 +18,36 @@ const baseState = {
   growthRate: 0.02,
 };
 
+const fullImportState = {
+  schemaVersion: 3,
+  inputs: { birthYear: 1991 },
+  wageOverrides: [],
+  growthRate: 0.03,
+};
+
+function stateWith(overrides = {}) {
+  return { ...baseState, ...overrides };
+}
+
+function stateWithOverrides(wageOverrides, extra = {}) {
+  return { inputs: {}, wageOverrides, growthRate: 0.02, ...extra };
+}
+
 beforeEach(() => {
   localStorage.clear();
 });
 
-describe("SCHEMA_VERSION", () => {
-  it("is 3", () => {
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe("storage metadata", () => {
+  it("exports SCHEMA_VERSION 3", () => {
     expect(SCHEMA_VERSION).toBe(3);
+  });
+
+  it("exports the storage key", () => {
+    expect(STORAGE_KEY).toBe("pension-state");
   });
 });
 
@@ -72,29 +96,29 @@ describe("saveState/loadState", () => {
     expect(new Date(stored.savedAt).toISOString()).toBe(stored.savedAt);
   });
 
-  it("fills omitted fields with defaults", () => {
-    saveState({});
+  it("rejects a state missing required fields", () => {
+    expect(() => saveState({ inputs: { birthYear: 1992 } })).toThrow(/无法保存/);
+    expect(localStorage.getItem(KEY)).toBeNull();
+  });
 
-    expect(loadState()).toMatchObject({
-      schemaVersion: 3,
-      inputs: {},
-      wageOverrides: [],
-      growthRate: 0.02,
-    });
+  it("does not overwrite existing storage when a save is rejected", () => {
+    saveState(baseState);
+    const before = localStorage.getItem(KEY);
+
+    expect(() => saveState({ inputs: { birthYear: 1992 } })).toThrow(/无法保存/);
+
+    expect(localStorage.getItem(KEY)).toBe(before);
   });
 
   it("strips unknown top-level fields", () => {
-    saveState({ ...baseState, forecast: { total: 1 } });
+    saveState(stateWith({ forecast: { total: 1 } }));
 
     expect(loadState()).not.toHaveProperty("forecast");
     expect(JSON.parse(localStorage.getItem(KEY))).not.toHaveProperty("forecast");
   });
 
   it("preserves unknown keys inside inputs", () => {
-    saveState({
-      ...baseState,
-      inputs: { birthYear: 1991, note: "备注", nested: { a: 1 } },
-    });
+    saveState(stateWith({ inputs: { birthYear: 1991, note: "备注", nested: { a: 1 } } }));
 
     expect(loadState().inputs).toEqual({
       birthYear: 1991,
@@ -109,14 +133,20 @@ describe("saveState/loadState", () => {
     expect(loadState()).toEqual(defaultState());
   });
 
-  it("throws a clear error and stores nothing for an invalid state", () => {
-    expect(() => saveState({ growthRate: 0.5 })).toThrow(/无法保存/);
+  it("throws and stores nothing for an invalid state", () => {
+    expect(() => saveState(stateWith({ growthRate: 0.5 }))).toThrow(/无法保存/);
     expect(localStorage.getItem(KEY)).toBeNull();
   });
 
-  it("throws for a non-object state", () => {
-    expect(() => saveState(null)).toThrow(/状态必须是对象/);
-    expect(() => saveState([])).toThrow(/状态必须是对象/);
+  it.each([null, [], "state", new Date()])("rejects a non-plain-object state (%s)", (value) => {
+    expect(() => saveState(value)).toThrow(/状态必须是对象/);
+  });
+
+  it("accepts a null-prototype state object", () => {
+    const state = Object.assign(Object.create(null), baseState);
+
+    expect(() => saveState(state)).not.toThrow();
+    expect(loadState().inputs).toEqual(baseState.inputs);
   });
 });
 
@@ -148,6 +178,25 @@ describe("loadState fallbacks", () => {
 
     expect(loadState()).toEqual(defaultState());
   });
+
+  it("keeps valid inputs when savedAt is invalid", () => {
+    localStorage.setItem(
+      KEY,
+      JSON.stringify({ schemaVersion: 3, savedAt: "not-a-date", ...baseState }),
+    );
+
+    const loaded = loadState();
+    expect(loaded.inputs).toEqual(baseState.inputs);
+    expect(loaded.wageOverrides).toEqual([]);
+    expect(loaded.growthRate).toBe(0.02);
+    expect(loaded).not.toHaveProperty("savedAt");
+  });
+
+  it("defaults growthRate when the stored state omits it", () => {
+    localStorage.setItem(KEY, JSON.stringify({ schemaVersion: 3, inputs: {}, wageOverrides: [] }));
+
+    expect(loadState().growthRate).toBe(0.02);
+  });
 });
 
 describe("exportState/importState", () => {
@@ -167,11 +216,7 @@ describe("exportState/importState", () => {
   it("keeps an existing savedAt when exporting", () => {
     const savedAt = "2026-01-02T03:04:05.000Z";
 
-    expect(JSON.parse(exportState({ ...baseState, savedAt })).savedAt).toBe(savedAt);
-  });
-
-  it("throws when exporting a non-object state", () => {
-    expect(() => exportState(null)).toThrow(/状态必须是对象/);
+    expect(JSON.parse(exportState(stateWith({ savedAt }))).savedAt).toBe(savedAt);
   });
 
   it("round-trips through export and import", () => {
@@ -191,32 +236,45 @@ describe("exportState/importState", () => {
     expect(imported.growthRate).toBe(0.05);
   });
 
+  it("strips unknown top-level fields when exporting", () => {
+    const parsed = JSON.parse(exportState(stateWith({ forecast: { total: 1 } })));
+
+    expect(parsed).not.toHaveProperty("forecast");
+    expect(parsed.inputs).toEqual(baseState.inputs);
+  });
+
+  it("throws when exporting duplicate override years", () => {
+    const state = stateWithOverrides([
+      { year: 2026, contributionWage: 10000 },
+      { year: 2026, pensionBase: 11000 },
+    ]);
+
+    expect(() => exportState(state)).toThrow(/导出失败/);
+    expect(() => exportState(state)).toThrow(/不能重复/);
+  });
+
+  it("throws when exporting an out-of-range growthRate", () => {
+    expect(() => exportState(stateWith({ growthRate: 0.5 }))).toThrow(/导出失败/);
+  });
+
+  it.each([null, [], new Date()])("rejects a non-plain-object export (%s)", (value) => {
+    expect(() => exportState(value)).toThrow(/状态必须是对象/);
+  });
+
+  it("does not write localStorage when importing", () => {
+    importState(JSON.stringify(fullImportState));
+
+    expect(localStorage.getItem(KEY)).toBeNull();
+  });
+
   it("strips unknown top-level fields when importing", () => {
-    const json = JSON.stringify({
-      schemaVersion: 3,
-      inputs: {},
-      wageOverrides: [],
-      growthRate: 0.02,
-      forecast: { total: 1 },
-    });
+    const json = JSON.stringify({ ...fullImportState, forecast: { total: 1 } });
 
     expect(importState(json)).not.toHaveProperty("forecast");
   });
 
   it("imports a full valid state", () => {
-    const json = JSON.stringify({
-      schemaVersion: 3,
-      inputs: { birthYear: 1991 },
-      wageOverrides: [],
-      growthRate: 0.03,
-    });
-
-    expect(importState(json)).toEqual({
-      schemaVersion: 3,
-      inputs: { birthYear: 1991 },
-      wageOverrides: [],
-      growthRate: 0.03,
-    });
+    expect(importState(JSON.stringify(fullImportState))).toEqual(fullImportState);
   });
 
   it("rejects an import with no fields beyond schemaVersion", () => {
@@ -251,16 +309,63 @@ describe("exportState/importState", () => {
   });
 });
 
+describe("serialization failures", () => {
+  it("throws a Chinese error when saving a BigInt value", () => {
+    expect(() => saveState(stateWith({ inputs: { big: 10n } }))).toThrow(/无法序列化数据/);
+    expect(localStorage.getItem(KEY)).toBeNull();
+  });
+
+  it("throws a Chinese error when exporting a circular value", () => {
+    const circular = {};
+    circular.self = circular;
+
+    expect(() => exportState(stateWith({ inputs: { circular } }))).toThrow(/无法序列化数据/);
+  });
+});
+
+describe("localStorage failures", () => {
+  // happy-dom 首次读取 Storage 方法时会把它绑定为 localStorage 实例的自有方法，
+  // 此后修改 Storage.prototype 不再影响实例；因此直接对 localStorage 实例打桩，
+  // 这正是被测代码实际调用的对象。
+  it("returns the default state when reading throws", () => {
+    const getItem = vi.spyOn(localStorage, "getItem").mockImplementationOnce(() => {
+      throw new Error("read failed");
+    });
+
+    expect(loadState()).toEqual(defaultState());
+    expect(getItem).toHaveBeenCalledTimes(1);
+  });
+
+  it("throws a Chinese error when writing throws", () => {
+    const setItem = vi.spyOn(localStorage, "setItem").mockImplementationOnce(() => {
+      throw new Error("write failed");
+    });
+
+    expect(() => saveState(baseState)).toThrow(/本地存储不可用/);
+    expect(setItem).toHaveBeenCalledTimes(1);
+    expect(localStorage.getItem(KEY)).toBeNull();
+  });
+
+  it("silently ignores removal failures", () => {
+    saveState(baseState);
+    const removeItem = vi.spyOn(localStorage, "removeItem").mockImplementationOnce(() => {
+      throw new Error("remove failed");
+    });
+
+    expect(() => clearState()).not.toThrow();
+    expect(removeItem).toHaveBeenCalledTimes(1);
+    expect(localStorage.getItem(KEY)).not.toBeNull();
+  });
+});
+
 describe("wage override validation", () => {
   it("rejects duplicate override years", () => {
-    expect(() =>
-      saveState({
-        wageOverrides: [
-          { year: 2026, contributionWage: 10000 },
-          { year: 2026, pensionBase: 11000 },
-        ],
-      }),
-    ).toThrow(/不能重复/);
+    const state = stateWithOverrides([
+      { year: 2026, contributionWage: 10000 },
+      { year: 2026, pensionBase: 11000 },
+    ]);
+
+    expect(() => saveState(state)).toThrow(/不能重复/);
     expect(localStorage.getItem(KEY)).toBeNull();
   });
 
@@ -284,50 +389,44 @@ describe("wage override validation", () => {
     { year: 2026, contributionWage: 12000, pensionBase: null },
     { year: 2026, contributionWage: null, pensionBase: 12000 },
   ])("accepts an override with at least one positive value (%o)", (override) => {
-    expect(() => saveState({ wageOverrides: [override] })).not.toThrow();
+    expect(() => saveState(stateWithOverrides([override]))).not.toThrow();
     expect(loadState().wageOverrides).toEqual([override]);
   });
 
   it.each([{ year: 2026 }, { year: 2026, contributionWage: null, pensionBase: null }])(
     "rejects an override with no positive value (%o)",
     (override) => {
-      expect(() => saveState({ wageOverrides: [override] })).toThrow(/至少填写一项正数/);
+      expect(() => saveState(stateWithOverrides([override]))).toThrow(/至少填写一项正数/);
       expect(localStorage.getItem(KEY)).toBeNull();
     },
   );
 
   it.each([0, -1])("rejects a non-positive contribution wage %s", (contributionWage) => {
-    expect(() => saveState({ wageOverrides: [{ year: 2026, contributionWage }] })).toThrow(
+    expect(() => saveState(stateWithOverrides([{ year: 2026, contributionWage }]))).toThrow(
       /无法保存/,
     );
   });
 
   it("rejects a non-integer year", () => {
-    expect(() => saveState({ wageOverrides: [{ year: 2026.5, contributionWage: 12000 }] })).toThrow(
-      /无法保存/,
-    );
+    expect(() =>
+      saveState(stateWithOverrides([{ year: 2026.5, contributionWage: 12000 }])),
+    ).toThrow(/无法保存/);
   });
 
   it("rejects overrides that are not an array", () => {
-    expect(() => saveState({ wageOverrides: {} })).toThrow(/无法保存/);
+    expect(() => saveState(stateWithOverrides({}))).toThrow(/无法保存/);
   });
 });
 
 describe("growthRate validation", () => {
   it.each([0, 0.2])("accepts the boundary value %s", (growthRate) => {
-    expect(() => saveState({ growthRate })).not.toThrow();
+    expect(() => saveState(stateWith({ growthRate }))).not.toThrow();
     expect(loadState().growthRate).toBe(growthRate);
   });
 
   it.each([-0.01, 0.2001, Number.NaN, 1])("rejects the out-of-bounds value %s", (growthRate) => {
-    expect(() => saveState({ growthRate })).toThrow(/无法保存/);
+    expect(() => saveState(stateWith({ growthRate }))).toThrow(/无法保存/);
     expect(localStorage.getItem(KEY)).toBeNull();
-  });
-
-  it("defaults to 0.02 when omitted", () => {
-    saveState({});
-
-    expect(loadState().growthRate).toBe(0.02);
   });
 });
 

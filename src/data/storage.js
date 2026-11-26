@@ -6,7 +6,9 @@ z.config(z.locales.zhCN());
 /** 当前本地存储的数据版本。结构变更时需要递增并处理迁移。 */
 export const SCHEMA_VERSION = 3;
 
-const STORAGE_KEY = "pension-state";
+/** localStorage 中保存状态的 key。 */
+export const STORAGE_KEY = "pension-state";
+
 const DEFAULT_GROWTH_RATE = 0.02;
 
 /**
@@ -40,21 +42,26 @@ const wageOverridesSchema = z.array(wageOverrideSchema).superRefine((overrides, 
 });
 
 /**
- * 状态字段定义；不含默认值，供导入等必须显式提供全部字段的场景复用。
+ * 状态字段定义；不含默认值，供导入与保存等必须显式提供全部字段的场景复用。
  *
  * 只保存用户输入、工资覆盖与增长率，绝不保存内置工资数据或测算结果。
  * inputs 允许部分输入，未知输入字段原样保留；顶层未知字段会被剥离。
+ *
+ * 注意：顶层 growthRate 是持久化中的唯一权威值。UI 不应在 inputs 内再保存
+ * 一份可能不一致的 growthRate（Task 11 需遵循）。
+ *
+ * savedAt 仅在存在时要求为 ISO 时间；格式错误时丢弃该字段而不是让整份状态失效。
  */
 const baseStateShape = {
   schemaVersion: z.literal(SCHEMA_VERSION),
-  savedAt: z.string().optional(),
+  savedAt: z.iso.datetime().optional().catch(undefined),
   inputs: z.record(z.string(), z.unknown()),
   wageOverrides: wageOverridesSchema,
   growthRate: z.number().min(MODEL_CONFIG.growthRateMin).max(MODEL_CONFIG.growthRateMax),
 };
 
 /**
- * 读取与保存用的宽松 schema：缺失的 inputs、wageOverrides、growthRate
+ * 读取用的宽松 schema：缺失的 inputs、wageOverrides、growthRate
  * 自动补默认值，兼容旧版本地存储。
  */
 const loadStateSchema = z.object({
@@ -93,18 +100,20 @@ export function defaultState() {
 /**
  * 将状态写入 localStorage，并补充当前 schemaVersion 与 savedAt。
  *
- * 校验失败时抛出中文错误，且不会写入任何内容。
+ * 必须显式提供 inputs、wageOverrides 与 growthRate；缺失字段不会静默补默认值。
+ * 校验或序列化失败时抛出中文错误，存储写入失败时抛出“本地存储不可用”，
+ * 两种失败都不会覆盖已有数据。
  *
- * @param {object} state 待保存状态；可只包含 inputs、wageOverrides、growthRate。
+ * @param {object} state 待保存状态，须包含 inputs、wageOverrides、growthRate。
  * @returns {void}
- * @throws {Error} 状态不是对象或结构无效时抛出。
+ * @throws {Error} 状态不是对象、结构无效、无法序列化或本地存储不可用时抛出。
  */
 export function saveState(state) {
   if (!isPlainObject(state)) {
     throw new Error("无法保存：状态必须是对象");
   }
 
-  const parsed = loadStateSchema.safeParse({
+  const parsed = importStateSchema.safeParse({
     ...state,
     schemaVersion: SCHEMA_VERSION,
     savedAt: new Date().toISOString(),
@@ -113,19 +122,32 @@ export function saveState(state) {
     throw new Error(`无法保存：数据格式无效（${formatIssues(parsed.error)}）`);
   }
 
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed.data));
+  const serialized = stringifyState(normalizeState(parsed.data), {
+    errorMessage: "无法保存：无法序列化数据",
+  });
+  try {
+    localStorage.setItem(STORAGE_KEY, serialized);
+  } catch {
+    throw new Error("无法保存：本地存储不可用");
+  }
 }
 
 /**
  * 从 localStorage 读取状态。
  *
- * 未保存、JSON 损坏、结构无效或版本不兼容时返回默认状态，不会抛错。
- * 有效数据会补齐缺失的 inputs、wageOverrides 与 growthRate。
+ * 未保存、存储读取失败、JSON 损坏、结构无效或版本不兼容时返回默认状态，
+ * 不会抛错。有效数据会补齐缺失的 inputs、wageOverrides 与 growthRate。
  *
  * @returns {StoredState} 规范化后的状态或默认状态。
  */
 export function loadState() {
-  const raw = localStorage.getItem(STORAGE_KEY);
+  let raw;
+  try {
+    raw = localStorage.getItem(STORAGE_KEY);
+  } catch {
+    return defaultState();
+  }
+
   if (raw === null) {
     return defaultState();
   }
@@ -150,28 +172,34 @@ export function loadState() {
 }
 
 /**
- * 将状态序列化为可导出的格式化 JSON。
+ * 校验并序列化状态，输出可导出的格式化 JSON。
  *
- * 始终包含当前 schemaVersion；已有 savedAt 时保留，否则使用当前时间。
+ * 使用与导入相同的严格 schema，因此缺少 inputs、wageOverrides 或 growthRate、
+ * 覆盖年份重复、growthRate 越界等都会抛错；顶层未知字段会被剥离。
+ * 已有合法 savedAt 时保留，否则使用当前时间。
  *
- * @param {object} state 待导出状态。
+ * @param {object} state 待导出状态，须包含 inputs、wageOverrides、growthRate。
  * @returns {string} 缩进 2 空格的 JSON 字符串。
- * @throws {Error} 状态不是对象时抛出。
+ * @throws {Error} 状态不是对象、结构无效或无法序列化时抛出。
  */
 export function exportState(state) {
   if (!isPlainObject(state)) {
     throw new Error("导出失败：状态必须是对象");
   }
 
-  return JSON.stringify(
-    {
-      ...state,
-      schemaVersion: SCHEMA_VERSION,
-      savedAt: state.savedAt ?? new Date().toISOString(),
-    },
-    null,
-    2,
-  );
+  const result = importStateSchema.safeParse({
+    ...state,
+    schemaVersion: SCHEMA_VERSION,
+    savedAt: state.savedAt ?? new Date().toISOString(),
+  });
+  if (!result.success) {
+    throw new Error(`导出失败：数据格式无效（${formatIssues(result.error)}）`);
+  }
+
+  return stringifyState(normalizeState(result.data), {
+    pretty: true,
+    errorMessage: "导出失败：无法序列化数据",
+  });
 }
 
 /**
@@ -210,14 +238,32 @@ export function importState(json) {
 /**
  * 删除本地保存的状态。
  *
+ * 删除失败会被静默忽略，避免清理动作影响调用方。
+ *
  * @returns {void}
  */
 export function clearState() {
-  localStorage.removeItem(STORAGE_KEY);
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // 清理失败不影响调用方。
+  }
 }
 
 function isPlainObject(value) {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
+  if (value === null || typeof value !== "object") {
+    return false;
+  }
+  const prototype = Object.getPrototypeOf(value);
+  return prototype === Object.prototype || prototype === null;
+}
+
+function stringifyState(value, { pretty = false, errorMessage }) {
+  try {
+    return JSON.stringify(value, null, pretty ? 2 : undefined);
+  } catch {
+    throw new Error(errorMessage);
+  }
 }
 
 function normalizeState(parsed) {
