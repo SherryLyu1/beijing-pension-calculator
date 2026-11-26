@@ -110,6 +110,21 @@ describe("validateInputs", () => {
     expect(hasIssue(result, ["retirementAge"], "退休年龄必须大于当前年龄")).toBe(true);
   });
 
+  it("reports the age cross-field message when retirement age is also below the allowed range", () => {
+    const result = validateInputs({ ...valid, retirementAge: 35 });
+    expect(result.ok).toBe(false);
+    expect(hasError(result, "退休年龄必须大于当前年龄")).toBe(true);
+    expect(hasIssue(result, ["retirementAge"], "退休年龄必须大于当前年龄")).toBe(true);
+  });
+
+  it("skips cross-field age checks when an age field is not numeric", () => {
+    const result = validateInputs({ ...valid, retirementAge: "60" });
+    expect(result.ok).toBe(false);
+    expect(result.errors.some((message) => message.includes("退休年龄必须大于当前年龄"))).toBe(
+      false,
+    );
+  });
+
   it("rejects life expectancy below retirement age with a dedicated message", () => {
     const result = validateInputs({ ...valid, lifeExpectancy: 59 });
     expect(hasError(result, "预期寿命必须大于等于退休年龄")).toBe(true);
