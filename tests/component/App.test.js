@@ -5,6 +5,6 @@ import App from "../../src/App.vue";
 describe("App", () => {
   it("renders the tool title", () => {
     const wrapper = mount(App);
-    expect(wrapper.text()).toContain("北京灵活就业人员养老金测算工具");
+    expect(wrapper.get("h1").text()).toBe("北京灵活就业人员养老金测算工具");
   });
 });
