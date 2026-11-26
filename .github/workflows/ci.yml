@@ -40,8 +40,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      # 核心模块完成前先用 npm test；Task 8 后改为 npm run test:unit 启用覆盖率阈值
-      - run: npm test
+      # 覆盖率阈值已启用（Task 8 后，核心模块齐备）
+      - run: npm run test:unit
       - name: Upload coverage
         if: always()
         uses: actions/upload-artifact@v4
