@@ -2033,6 +2033,8 @@ git commit -m "ci: enable coverage thresholds"
 
 使用 zod 4.x；`safeParse` 和 `error.issues` 的用法与计划代码一致。
 
+> **实际落地（commits `76c0590` + `5b58a2a` + `edd226a`）：** 返回结构扩展为 `{ ok, errors, issues: [{ path, message }], value }`，便于字段级错误展示；zod 使用 `zhCN` 本地化；新增「出生年份不能晚于当前年份」「当前年龄不能小于 16 岁」校验，并保证这种情况只产生一条错误；schema 失败时仍收集可计算的年龄交叉错误（例如退休年龄 35 同时提示「退休年龄必须大于当前年龄」）；交叉错误全部收集，不再遇到第一条就返回。测试以 `tests/unit/validation.test.js` 为准，上面的参考代码只用于说明需求。
+
 - [ ] **Step 1: 写失败测试**
 
 ```js
@@ -2133,6 +2135,8 @@ git commit -m "feat: add input validation"
 
 - Create: `src/data/storage.js`
 - Test: `tests/unit/storage.test.js`
+
+> **实际落地（commits `286e08d` + `baf94cb` + `8f425d1`）：** `saveState` / `exportState` / `importState` 使用严格 schema（必填字段、`schemaVersion: 3`、覆盖年份唯一），避免导出无法再导入的备份；`loadState` 保持宽松以兼容旧数据并回退默认值；所有 `localStorage` 访问包 try/catch，隐私模式/配额失败不崩溃；`savedAt` 使用 ISO 时间且序列化失败有兜底；`growthRate` 固定在顶层，不从 `inputs` 读取。测试以 `tests/unit/storage.test.js` 为准。
 
 - [ ] **Step 1: 写失败测试**
 
@@ -2258,6 +2262,10 @@ git commit -m "feat: add local storage and import/export"
 - `state.js` 用 `reactive` 保存输入、覆盖和当前年份；`computed` 调用 `calculateScenario`。
 - `InputField.vue` props：`label`、`modelValue`、`type`、`unit`、`error`、`tag`；emit `update:modelValue`。
 - 用 `aria-invalid` 和错误文本。
+
+> **实际落地（commits `784ab69` + `5f8cb2a`，Task 11 代码审查已通过）：** 完成响应式 `createAppState`、三标签页（键盘导航 + `v-show` 保持 `aria-controls` 有效）、百分比显示（K/g 用 `displayScale = 100`）、字段级错误、自动保存、重置/清除、数据版本徽标；`FixedParameter` 从 `MODEL_CONFIG` 读取，不再硬编码。测试：`tests/unit/state.test.js`、`tests/component/App.test.js`、`tests/component/InputField.test.js`；全量 255 个测试通过，calculator/config/data 覆盖率 100%。
+>
+> **遗留的非阻塞改进：** ① 顶部错误 banner 同一字段可能重复（Task 12 去重）；② 字段级 zod 文案偏技术化；③ 出生年份晚于当前年时派生值可能为负（Task 12 置空）；④ `startContributionYear` 尚未做规格 10.1/10.7 的校验，留待数据页/发布前处理。
 
 **Commit:** `feat: add input UI and reactive state`
 
