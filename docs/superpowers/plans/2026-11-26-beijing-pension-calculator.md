@@ -1014,7 +1014,7 @@ git push -u origin main
 **Files:**
 
 - Create: `src/config/modelConfig.js`, `src/config/paymentMonths.js`, `src/config/minimumContributionYears.js`
-- Test: `tests/unit/eligibility.test.js`（最低缴费年限部分）
+- Test: `tests/unit/eligibility.test.js`（最低缴费年限部分）、`tests/unit/paymentMonths.test.js`（计发月数，spec 12.6）
 
 - [ ] **Step 1: 写失败测试**
 
@@ -1121,6 +1121,8 @@ export function getMinimumContributionYears(retirementYear) {
 Run: `npx vitest run tests/unit/eligibility.test.js`
 Expected: PASS。
 
+> 实际实现补了 `tests/unit/paymentMonths.test.js`：40/45/50/55/60/65/70 的正常值，以及 39/71/60.5 抛错。
+
 - [ ] **Step 5: Commit**
 
 ```bash
@@ -1135,7 +1137,16 @@ git commit -m "feat: add model constants and minimum contribution years"
 **Files:**
 
 - Create: `src/calculator/ageTimeline.js`
+- Modify: `src/config/modelConfig.js`, `src/config/paymentMonths.js`, `src/config/minimumContributionYears.js`, `tests/unit/paymentMonths.test.js`, `tests/unit/eligibility.test.js`
 - Test: `tests/unit/ageTimeline.test.js`
+
+**同期完成 Task 3 代码审查修复：**
+
+- `src/config/modelConfig.js`：增加 `retirementAgeMin: 40`、`retirementAgeMax: 70`；给关键参数加来源注释（S01/S02，最后核验 2026-11-26）。
+- `src/config/paymentMonths.js`：`getPaymentMonths` 加 `Number.isInteger` + `Object.hasOwn` 守卫，非法值抛 `RangeError`；表头加来源注释（S01）。
+- `tests/unit/paymentMonths.test.js`：补 `"constructor"`、`"60"`、`undefined` 抛错；补 40–70 连续性和严格单调递减断言。
+- `tests/unit/eligibility.test.js`：补 2038→19.5、2040→20。
+- `src/config/minimumContributionYears.js`：JSDoc 说明 retirementYear 必须为整数。
 
 - [ ] **Step 1: 写失败测试**
 
@@ -1175,6 +1186,15 @@ describe("buildTimeline", () => {
       buildTimeline({ birthYear: 1991, retirementAge: 35, currentYear: 2026 }),
     ).toThrow();
   });
+
+  it("rejects retirement age outside 40-70", () => {
+    expect(() =>
+      buildTimeline({ birthYear: 1991, retirementAge: 39, currentYear: 2026 }),
+    ).toThrow();
+    expect(() =>
+      buildTimeline({ birthYear: 1991, retirementAge: 71, currentYear: 2026 }),
+    ).toThrow();
+  });
 });
 ```
 
@@ -1186,10 +1206,19 @@ Expected: FAIL。
 - [ ] **Step 3: 实现**
 
 ```js
+import { MODEL_CONFIG } from "../config/modelConfig.js";
+
 export function buildTimeline({ birthYear, retirementAge, currentYear }) {
   if (!Number.isInteger(birthYear)) throw new Error("birthYear must be an integer");
   if (!Number.isInteger(retirementAge)) throw new Error("retirementAge must be an integer");
-  if (retirementAge < 40 || retirementAge > 70) throw new Error("retirementAge must be 40-70");
+  if (
+    retirementAge < MODEL_CONFIG.retirementAgeMin ||
+    retirementAge > MODEL_CONFIG.retirementAgeMax
+  ) {
+    throw new Error(
+      `retirementAge must be ${MODEL_CONFIG.retirementAgeMin}-${MODEL_CONFIG.retirementAgeMax}`,
+    );
+  }
   if (birthYear > currentYear) throw new Error("birthYear cannot be after currentYear");
 
   const currentAge = currentYear - birthYear;
