@@ -1142,8 +1142,8 @@ git commit -m "feat: add model constants and minimum contribution years"
 
 **同期完成 Task 3 代码审查修复：**
 
-- `src/config/modelConfig.js`：增加 `retirementAgeMin: 40`、`retirementAgeMax: 70`；给关键参数加来源注释（S01/S02，最后核验 2026-11-26）。
-- `src/config/paymentMonths.js`：`getPaymentMonths` 加 `Number.isInteger` + `Object.hasOwn` 守卫，非法值抛 `RangeError`；表头加来源注释（S01）。
+- `src/config/modelConfig.js`：增加 `retirementAgeMin: 40`、`retirementAgeMax: 70`；给关键参数加来源注释（S01/S03，最后核验 2026-11-26）。
+- `src/config/paymentMonths.js`：`getPaymentMonths` 加 `Number.isInteger` + `Object.prototype.hasOwnProperty.call` 守卫，非法值抛 `RangeError`；错误信息中的 40–70 从 `MODEL_CONFIG.retirementAgeMin/Max` 派生；表头加来源注释（S01）。
 - `tests/unit/paymentMonths.test.js`：补 `"constructor"`、`"60"`、`undefined` 抛错；补 40–70 连续性和严格单调递减断言。
 - `tests/unit/eligibility.test.js`：补 2038→19.5、2040→20。
 - `src/config/minimumContributionYears.js`：JSDoc 说明 retirementYear 必须为整数。
@@ -1181,10 +1181,22 @@ describe("buildTimeline", () => {
     ).toThrow();
   });
 
-  it("rejects retirement age not greater than current age", () => {
+  it("rejects retirement age not greater than current age (valid domain)", () => {
+    expect(() => buildTimeline({ birthYear: 1980, retirementAge: 40, currentYear: 2026 })).toThrow(
+      "retirementAge must be greater than currentAge",
+    );
+    expect(() => buildTimeline({ birthYear: 1966, retirementAge: 60, currentYear: 2026 })).toThrow(
+      "retirementAge must be greater than currentAge",
+    );
+  });
+
+  it("rejects non-integer currentYear", () => {
     expect(() =>
-      buildTimeline({ birthYear: 1991, retirementAge: 35, currentYear: 2026 }),
-    ).toThrow();
+      buildTimeline({ birthYear: 1991, retirementAge: 60, currentYear: "2026" }),
+    ).toThrow(TypeError);
+    expect(() =>
+      buildTimeline({ birthYear: 1991, retirementAge: 60, currentYear: 2026.5 }),
+    ).toThrow(TypeError);
   });
 
   it("rejects retirement age outside 40-70", () => {
@@ -1198,6 +1210,8 @@ describe("buildTimeline", () => {
 });
 ```
 
+> 实际测试还覆盖：非整数 birthYear / currentYear、birthYear > currentYear、40/70 接受、`futureYears = 1`、`years.length === futureYears`；每个抛错断言错误类型和消息。`buildTimeline` 对非整数抛 `TypeError`，对区间/关系错误抛 `RangeError`。
+
 - [ ] **Step 2: 运行确认失败**
 
 Run: `npx vitest run tests/unit/ageTimeline.test.js`
@@ -1209,20 +1223,23 @@ Expected: FAIL。
 import { MODEL_CONFIG } from "../config/modelConfig.js";
 
 export function buildTimeline({ birthYear, retirementAge, currentYear }) {
-  if (!Number.isInteger(birthYear)) throw new Error("birthYear must be an integer");
-  if (!Number.isInteger(retirementAge)) throw new Error("retirementAge must be an integer");
+  if (!Number.isInteger(birthYear)) throw new TypeError("birthYear must be an integer");
+  if (!Number.isInteger(retirementAge)) throw new TypeError("retirementAge must be an integer");
   if (
     retirementAge < MODEL_CONFIG.retirementAgeMin ||
     retirementAge > MODEL_CONFIG.retirementAgeMax
   ) {
-    throw new Error(
+    throw new RangeError(
       `retirementAge must be ${MODEL_CONFIG.retirementAgeMin}-${MODEL_CONFIG.retirementAgeMax}`,
     );
   }
-  if (birthYear > currentYear) throw new Error("birthYear cannot be after currentYear");
+  if (!Number.isInteger(currentYear)) throw new TypeError("currentYear must be an integer");
+  if (birthYear > currentYear) throw new RangeError("birthYear cannot be after currentYear");
 
   const currentAge = currentYear - birthYear;
-  if (retirementAge <= currentAge) throw new Error("retirementAge must be greater than currentAge");
+  if (retirementAge <= currentAge) {
+    throw new RangeError("retirementAge must be greater than currentAge");
+  }
 
   const retirementYear = birthYear + retirementAge;
   const futureYears = retirementYear - currentYear;
