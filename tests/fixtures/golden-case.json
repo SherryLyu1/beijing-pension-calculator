@@ -1,0 +1,42 @@
+{
+  "currentYear": 2026,
+  "birthYear": 1991,
+  "retirementAge": 60,
+  "lifeExpectancy": 85,
+  "historicalYears": 10,
+  "historicalIndex": 0.6,
+  "accountBalance": 100000,
+  "historicalContribution": 80000,
+  "coefficient": 0.6,
+  "growthRate": 0.02,
+  "wageData": [
+    {
+      "year": 2026,
+      "contributionWage": 12000,
+      "pensionBase": 12000,
+      "source": "fixture",
+      "sourceUrl": "",
+      "updatedAt": "2026-11-26"
+    }
+  ],
+  "expected": {
+    "currentAge": 35,
+    "retirementYear": 2051,
+    "futureYears": 25,
+    "retirementPreviousYear": 2050,
+    "pensionBase2050": 19301.247,
+    "sumWages": 392050.8686,
+    "futureAccount": 225821.3003,
+    "retirementBalance": 325821.3003,
+    "personalAccountPension": 2344.0381,
+    "averageIndex": 0.6,
+    "indexedWage": 11580.7482,
+    "basicPension": 5404.3492,
+    "totalPension": 7748.3873,
+    "futureCost": 564553.2508,
+    "totalInvestment": 644553.2508,
+    "paybackYears": 6.9321,
+    "minimumYears": 20,
+    "eligible": true
+  }
+}

@@ -40,11 +40,29 @@ describe("checkEligibility", () => {
       eligible: false,
     });
   });
+  it("passes exactly at the 2035 minimum boundary", () => {
+    expect(checkEligibility(18, 2035)).toEqual({
+      minimumYears: 18,
+      eligible: true,
+    });
+  });
+  it("fails just below the 2035 minimum boundary", () => {
+    expect(checkEligibility(17.999, 2035)).toEqual({
+      minimumYears: 18,
+      eligible: false,
+    });
+  });
+  it("throws RangeError for a non-integer retirement year", () => {
+    expect(() => checkEligibility(20, 2035.5)).toThrow(RangeError);
+  });
 });
 
 describe("calculatePaybackYears", () => {
   it("computes the golden payback", () => {
-    expect(calculatePaybackYears(644553.25, 7748.39)).toBeCloseTo(6.9321, 3);
+    expect(calculatePaybackYears(644553.25, 7748.39)).toBeCloseTo(6.9321202, 6);
+  });
+  it("is unit-readable: 14,400 / (1,200 × 12) = 1 year", () => {
+    expect(calculatePaybackYears(14400, 1200)).toBe(1);
   });
   it("throws RangeError for non-positive monthly pension", () => {
     expect(() => calculatePaybackYears(100000, 0)).toThrow(RangeError);
