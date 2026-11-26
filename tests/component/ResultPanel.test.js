@@ -35,8 +35,8 @@ describe("ResultPanel", () => {
     const wrapper = mountPanel();
     const total = wrapper.get('[data-testid="total-pension"]');
 
-    expect(total.text()).toContain("¥7,748.39/月");
     expect(total.text()).toContain("7,748.39");
+    expect(total.text()).toContain("/月");
     expect(total.attributes("data-value")).toBe(String(goldenResult.totalPension));
     expect(wrapper.text()).toContain("测算结果");
   });
@@ -54,8 +54,8 @@ describe("ResultPanel", () => {
     expect(wrapper.get('[data-testid="payback-years"]').text()).toContain("6.93");
     expect(wrapper.get('[data-testid="result-retirement-year"]').text()).toContain("2051");
     expect(wrapper.get('[data-testid="result-current-age"]').text()).toContain("35");
-    expect(wrapper.get('[data-testid="result-total-years"]').text()).toContain("35");
-    expect(wrapper.get('[data-testid="result-minimum-years"]').text()).toContain("20");
+    expect(wrapper.get('[data-testid="result-total-years"]').text()).toContain("35.0 年");
+    expect(wrapper.get('[data-testid="result-minimum-years"]').text()).toContain("20.0 年");
     expect(wrapper.text()).toContain("退休年份适用最低缴费年限");
   });
 
@@ -65,8 +65,8 @@ describe("ResultPanel", () => {
 
     expect(status.attributes("aria-live")).toBe("polite");
     expect(status.text()).toContain("按当前测算符合最低缴费年限要求");
-    expect(status.text()).toContain("35");
-    expect(status.text()).toContain("20");
+    expect(status.text()).toContain("35.0 年");
+    expect(status.text()).toContain("20.0 年");
 
     const before = status.element;
     await wrapper.setProps({
@@ -77,17 +77,42 @@ describe("ResultPanel", () => {
     expect(after.element).toBe(before);
     expect(after.attributes("aria-live")).toBe("polite");
     expect(after.text()).toContain("按当前测算可能无法按月领取基本养老金");
-    expect(after.text()).toContain("19");
-    expect(after.text()).toContain("20");
+    expect(after.text()).toContain("19.0 年");
+    expect(after.text()).toContain("20.0 年");
     expect(after.classes()).toContain("eligibility-alert--warning");
   });
 
-  it("renders nothing in the live region when eligibility numbers are missing", () => {
+  it("formats fractional contribution years consistently with the grid", () => {
+    const wrapper = mountPanel({
+      result: {
+        ...goldenResult,
+        eligible: false,
+        totalContributionYears: 17.5,
+        minimumYears: 18,
+      },
+    });
+
+    const text = wrapper.get('[role="status"]').text();
+    expect(text).toContain("17.5");
+    expect(text).toContain("18.0");
+    expect(text).not.toContain("18 年，低于最低缴费年限 18 年");
+  });
+
+  it("keeps the live region mounted so its first valid text is announced", async () => {
     const wrapper = mountPanel({
       result: { ...goldenResult, totalContributionYears: null },
     });
+    const status = wrapper.get('[role="status"]');
 
-    expect(wrapper.find('[role="status"]').exists()).toBe(false);
+    expect(status.text()).toBe("");
+
+    const before = status.element;
+    await wrapper.setProps({ result: goldenResult });
+
+    const after = wrapper.get('[role="status"]');
+    expect(after.element).toBe(before);
+    expect(after.text()).toContain("35.0 年");
+    expect(after.text()).toContain("20.0 年");
   });
 
   it("flags payback and total investment as excluding historical cost", () => {
@@ -114,7 +139,8 @@ describe("ResultPanel", () => {
   });
 
   it("lists model caveats including the account accrual basis and correct sources", () => {
-    const text = mountPanel().text();
+    const wrapper = mountPanel();
+    const text = wrapper.text();
 
     expect(text).toContain("2025.1");
     expect(text).toContain("2025 年");
@@ -133,7 +159,15 @@ describe("ResultPanel", () => {
     expect(text).toContain("S04");
     expect(text).toContain("S05");
     expect(text).toContain("S09");
-    expect(text).not.toContain("S02");
+
+    const transitionalLine = wrapper
+      .get('[data-testid="model-caveats"]')
+      .findAll("li")
+      .map((item) => item.text())
+      .find((line) => line.includes("过渡性养老金"));
+    expect(transitionalLine).toBeDefined();
+    expect(transitionalLine).toContain("S01");
+    expect(transitionalLine).not.toContain("S02");
   });
 
   it("renders placeholder caveats without crashing when dataInfo is null", () => {

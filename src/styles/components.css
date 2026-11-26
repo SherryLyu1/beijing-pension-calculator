@@ -291,6 +291,13 @@
   font-size: 0.9rem;
 }
 
+.eligibility-alert--empty {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
 .eligibility-alert--warning {
   border: 1px solid #fecaca;
   background: #fef2f2;

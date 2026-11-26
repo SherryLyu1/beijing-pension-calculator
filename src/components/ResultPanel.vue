@@ -12,7 +12,10 @@ const props = defineProps({
   calcError: { type: String, default: null },
 });
 
-/** 结果网格配置；值全部来自 scenario 结果，UI 不做二次计算。 */
+/**
+ * 结果网格配置；除领取月数由 payoutYears × 12 派生外，
+ * 其余值直接来自 scenario 结果。
+ */
 const rows = computed(() => {
   const result = props.result;
   if (result == null) {
