@@ -18,9 +18,20 @@ function hasError(result, fragment) {
   return result.errors.some((message) => message.includes(fragment));
 }
 
+function hasIssue(result, path, fragment) {
+  return result.issues.some(
+    (issue) =>
+      JSON.stringify(issue.path) === JSON.stringify(path) && issue.message.includes(fragment),
+  );
+}
+
 describe("validateInputs", () => {
-  it("accepts valid inputs", () => {
-    expect(validateInputs(valid).ok).toBe(true);
+  it("accepts valid inputs and returns merged value", () => {
+    const result = validateInputs(valid);
+    expect(result.ok).toBe(true);
+    expect(result.errors).toEqual([]);
+    expect(result.issues).toEqual([]);
+    expect(result.value).toEqual(valid);
   });
 
   it("rejects K below 60%", () => {
@@ -63,6 +74,13 @@ describe("validateInputs", () => {
     expect(validateInputs({ ...valid, historicalIndex: -0.1 }).ok).toBe(false);
   });
 
+  it("rejects negative historicalContribution", () => {
+    const result = validateInputs({ ...valid, historicalContribution: -1 });
+    expect(result.ok).toBe(false);
+    expect(result.issues[0].path).toEqual(["historicalContribution"]);
+    expect(result.value).toBeNull();
+  });
+
   it.each(["birthYear", "retirementAge", "lifeExpectancy", "currentYear"])(
     "rejects non-integer %s",
     (field) => {
@@ -82,11 +100,20 @@ describe("validateInputs", () => {
     const result = validateInputs({ ...valid, birthYear: 1980, retirementAge: 40 });
     expect(result.ok).toBe(false);
     expect(hasError(result, "退休年龄必须大于当前年龄")).toBe(true);
+    expect(hasIssue(result, ["retirementAge"], "退休年龄必须大于当前年龄")).toBe(true);
+    expect(result.value).toBeNull();
+  });
+
+  it("rejects retirement age equal to current age", () => {
+    const result = validateInputs({ ...valid, birthYear: 1986, retirementAge: 40 });
+    expect(result.ok).toBe(false);
+    expect(hasIssue(result, ["retirementAge"], "退休年龄必须大于当前年龄")).toBe(true);
   });
 
   it("rejects life expectancy below retirement age with a dedicated message", () => {
     const result = validateInputs({ ...valid, lifeExpectancy: 59 });
     expect(hasError(result, "预期寿命必须大于等于退休年龄")).toBe(true);
+    expect(hasIssue(result, ["lifeExpectancy"], "预期寿命必须大于等于退休年龄")).toBe(true);
   });
 
   it("rejects derived current age below 16", () => {
@@ -98,18 +125,68 @@ describe("validateInputs", () => {
     });
     expect(result.ok).toBe(false);
     expect(hasError(result, "当前年龄不能小于 16 岁")).toBe(true);
+    expect(hasIssue(result, ["birthYear"], "当前年龄不能小于 16 岁")).toBe(true);
   });
 
-  it("accepts missing historicalContribution (defaults to 0)", () => {
-    const { historicalContribution, ...withoutHistoricalContribution } = valid;
-    expect(historicalContribution).toBe(80000);
-    expect(validateInputs(withoutHistoricalContribution).ok).toBe(true);
+  it("accepts current age 16", () => {
+    expect(validateInputs({ ...valid, birthYear: 2010 }).ok).toBe(true);
   });
 
-  it("rejects a missing required field", () => {
-    const { accountBalance, ...withoutBalance } = valid;
-    expect(accountBalance).toBe(100000);
-    expect(validateInputs(withoutBalance).ok).toBe(false);
+  it("rejects current age 15", () => {
+    expect(validateInputs({ ...valid, birthYear: 2011 }).ok).toBe(false);
+  });
+
+  it("rejects birth year later than current year", () => {
+    const result = validateInputs({ ...valid, birthYear: 2030, currentYear: 2026 });
+    expect(result.ok).toBe(false);
+    expect(hasError(result, "出生年份不能晚于当前年份")).toBe(true);
+    expect(hasIssue(result, ["birthYear"], "出生年份不能晚于当前年份")).toBe(true);
+  });
+
+  it("collects multiple cross-field errors", () => {
+    const result = validateInputs({
+      ...valid,
+      birthYear: 2015,
+      currentYear: 2026,
+      retirementAge: 60,
+      lifeExpectancy: 59,
+    });
+    expect(result.ok).toBe(false);
+    expect(result.errors).toHaveLength(2);
+    expect(hasError(result, "当前年龄不能小于 16 岁")).toBe(true);
+    expect(hasError(result, "预期寿命必须大于等于退休年龄")).toBe(true);
+    expect(hasIssue(result, ["birthYear"], "当前年龄不能小于 16 岁")).toBe(true);
+    expect(hasIssue(result, ["lifeExpectancy"], "预期寿命必须大于等于退休年龄")).toBe(true);
+  });
+
+  it("defaults missing historicalContribution to 0 in value", () => {
+    const input = { ...valid };
+    delete input.historicalContribution;
+    const result = validateInputs(input);
+    expect(result.ok).toBe(true);
+    expect(result.value.historicalContribution).toBe(0);
+  });
+
+  it("preserves unknown fields such as wageData/overrides in value", () => {
+    const wageData = [{ year: 2025, value: 1 }];
+    const overrides = [{ year: 2026, value: 2 }];
+    const result = validateInputs({ ...valid, wageData, overrides });
+    expect(result.ok).toBe(true);
+    expect(result.value.wageData).toEqual(wageData);
+    expect(result.value.overrides).toEqual(overrides);
+    expect(result.value.historicalContribution).toBe(80000);
+  });
+
+  it("returns localized issues with paths and null value on schema failure", () => {
+    const input = { ...valid };
+    delete input.accountBalance;
+    const result = validateInputs(input);
+    expect(result.ok).toBe(false);
+    expect(result.value).toBeNull();
+    expect(result.issues.length).toBeGreaterThan(0);
+    expect(result.issues[0].path).toEqual(["accountBalance"]);
+    expect(result.issues[0].message).toMatch(/[一-龥]/);
+    expect(result.errors).toEqual(result.issues.map((issue) => issue.message));
   });
 
   it.each(["birthYear", "retirementAge", "lifeExpectancy", "historicalYears", "accountBalance"])(
@@ -118,4 +195,10 @@ describe("validateInputs", () => {
       expect(validateInputs({ ...valid, [field]: Number.NaN }).ok).toBe(false);
     },
   );
+
+  it("rejects Infinity in a numeric field", () => {
+    const result = validateInputs({ ...valid, accountBalance: Infinity });
+    expect(result.ok).toBe(false);
+    expect(result.issues[0].path).toEqual(["accountBalance"]);
+  });
 });
