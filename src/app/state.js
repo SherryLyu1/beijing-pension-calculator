@@ -166,17 +166,27 @@ export function createAppState({ currentYear = new Date().getFullYear() } = {}) 
     touched[field] = true;
   }
 
-  /** 当前年龄；未填写整数出生年份时为 null。 */
-  const currentAge = computed(() =>
-    isInteger(inputs.birthYear) ? currentYear - inputs.birthYear : null,
-  );
+  /**
+   * 当前年龄；未填写整数出生年份或出生年份晚于当前年份时为 null。
+   * 出生年份在未来时不能得出负数年龄，避免界面显示误导性数值。
+   */
+  const currentAge = computed(() => {
+    if (!isInteger(inputs.birthYear) || inputs.birthYear > currentYear) {
+      return null;
+    }
+    return currentYear - inputs.birthYear;
+  });
 
   /**
-   * 退休年份；出生年份与退休年龄均为整数、退休年龄在 40–70 且大于当前年龄时才计算。
-   * 非法退休年龄返回 null，避免界面显示误导性的年份。
+   * 退休年份；出生年份与退休年龄均为整数、出生年份早于当前年份、
+   * 退休年龄在 40–70 且大于当前年龄时才计算。
+   * 非法退休年龄或未来出生年份返回 null，避免界面显示误导性的年份。
    */
   const retirementYear = computed(() => {
-    if (!isInteger(inputs.birthYear) || !isInteger(inputs.retirementAge)) {
+    if (currentAge.value == null || currentAge.value <= 0) {
+      return null;
+    }
+    if (!isInteger(inputs.retirementAge)) {
       return null;
     }
     if (
@@ -185,7 +195,7 @@ export function createAppState({ currentYear = new Date().getFullYear() } = {}) 
     ) {
       return null;
     }
-    if (inputs.retirementAge <= currentYear - inputs.birthYear) {
+    if (inputs.retirementAge <= currentAge.value) {
       return null;
     }
     return inputs.birthYear + inputs.retirementAge;

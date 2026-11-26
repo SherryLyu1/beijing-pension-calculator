@@ -91,6 +91,15 @@ describe("createAppState", () => {
     expect(state.futureYears.value).toBeNull();
   });
 
+  it("returns null derived values when the birth year is in the future", () => {
+    const state = createAppState({ currentYear: 2026 });
+    fillValid(state, { birthYear: 2030 });
+
+    expect(state.currentAge.value).toBeNull();
+    expect(state.retirementYear.value).toBeNull();
+    expect(state.futureYears.value).toBeNull();
+  });
+
   it("tracks whether a historical contribution was provided", () => {
     const state = createAppState({ currentYear: 2026 });
     state.inputs.historicalContribution = 0;

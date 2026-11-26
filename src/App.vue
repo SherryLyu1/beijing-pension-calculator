@@ -3,7 +3,7 @@ import { computed, nextTick, ref } from "vue";
 import { createAppState } from "./app/state.js";
 import InputField from "./components/InputField.vue";
 import FixedParameter from "./components/FixedParameter.vue";
-import { formatCurrency, formatNumber } from "./utils/format.js";
+import ResultPanel from "./components/ResultPanel.vue";
 import { MODEL_CONFIG } from "./config/modelConfig.js";
 
 const {
@@ -21,6 +21,7 @@ const {
   currentAge,
   retirementYear,
   futureYears,
+  historicalContributionProvided,
   result,
   reset,
   clearInputs,
@@ -52,21 +53,28 @@ function fieldValue(field) {
  * 只展示用户已交互或已有值的字段错误，避免空表单初次加载即提示大量错误。
  * 消息带中文字段名，便于定位。
  */
-const bannerIssues = computed(() =>
-  validation.value.issues
-    .filter((issue) => {
-      const field = issue.path[0];
-      return touched[field] || fieldValue(field) != null;
-    })
-    .map((issue, index) => {
-      const field = issue.path[0];
-      const label = FIELD_LABELS[field] ?? String(field);
-      return {
-        key: `${index}-${String(field)}-${issue.message}`,
-        text: `${label}：${issue.message}`,
-      };
-    }),
-);
+const bannerIssues = computed(() => {
+  const seen = new Set();
+  const items = [];
+
+  for (const issue of validation.value.issues) {
+    const field = issue.path[0];
+    if (!(touched[field] || fieldValue(field) != null)) {
+      continue;
+    }
+    // 同一字段只展示第一条错误：校验层把跨字段原因排在 schema 错误之前，
+    // 因此保留的是更直接的提示（例如“退休年龄必须大于当前年龄”）。
+    const key = String(field);
+    if (seen.has(key)) {
+      continue;
+    }
+    seen.add(key);
+    const label = FIELD_LABELS[field] ?? key;
+    items.push({ key, text: `${label}：${issue.message}` });
+  }
+
+  return items;
+});
 
 const showValidationBanner = computed(() => !validation.value.ok && bannerIssues.value.length > 0);
 
@@ -430,42 +438,11 @@ const derivedRows = computed(() => [
         </button>
       </div>
 
-      <section v-if="result" class="card result-card" data-testid="result-summary">
-        <h2 class="card__title">测算结果</h2>
-        <dl class="result-grid">
-          <div class="result-item result-item--primary">
-            <dt>首月养老金合计</dt>
-            <dd>
-              <span data-testid="total-pension" :data-value="result.totalPension">
-                {{ formatCurrency(result.totalPension) }}
-              </span>
-            </dd>
-          </div>
-          <div class="result-item">
-            <dt>基础养老金</dt>
-            <dd data-testid="basic-pension">{{ formatCurrency(result.basicPension) }}</dd>
-          </div>
-          <div class="result-item">
-            <dt>个人账户养老金</dt>
-            <dd data-testid="personal-account-pension">
-              {{ formatCurrency(result.personalAccountPension) }}
-            </dd>
-          </div>
-          <div class="result-item">
-            <dt>未来缴费成本</dt>
-            <dd data-testid="future-cost">{{ formatCurrency(result.futureContributionCost) }}</dd>
-          </div>
-          <div class="result-item">
-            <dt>静态回本年限</dt>
-            <dd data-testid="payback-years">{{ formatNumber(result.paybackYears, 2) }} 年</dd>
-          </div>
-        </dl>
-        <p class="result-card__note">
-          以上为按月领取的静态估算，不含养老金年度调整与时间价值。完整结果面板将在后续任务中补充。
-        </p>
-      </section>
-
-      <p v-else-if="!calcError" class="hint" data-testid="result-hint">填写完整参数后自动计算</p>
+      <ResultPanel
+        :result="result"
+        :historical-contribution-provided="historicalContributionProvided"
+        :data-info="dataInfo"
+      />
     </div>
 
     <section

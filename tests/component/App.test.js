@@ -187,6 +187,22 @@ describe("App", () => {
     expect(banner.text()).not.toContain("历史缴费年限");
   });
 
+  it("shows only one banner issue per field", async () => {
+    const wrapper = mount(App);
+    await fillValidInputs(wrapper);
+    await nextTick();
+
+    await setInput(wrapper, "retirement-age", 35);
+    await nextTick();
+
+    const retirementIssues = wrapper
+      .findAll('[data-testid="validation-banner"] li')
+      .filter((item) => item.text().includes("退休年龄"));
+
+    expect(retirementIssues).toHaveLength(1);
+    expect(retirementIssues[0].text()).toContain("退休年龄必须大于当前年龄");
+  });
+
   it("shows persisted invalid inputs as touched after reload", async () => {
     seedState({ ...VALID_INPUTS, retirementAge: 35 });
 

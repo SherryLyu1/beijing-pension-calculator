@@ -1,0 +1,192 @@
+<script setup>
+import { computed } from "vue";
+import CalculatedResult from "./CalculatedResult.vue";
+import EligibilityAlert from "./EligibilityAlert.vue";
+import ModelCaveats from "./ModelCaveats.vue";
+import { formatCurrency } from "../utils/format.js";
+
+const props = defineProps({
+  result: { type: Object, default: null },
+  historicalContributionProvided: { type: Boolean, default: true },
+  dataInfo: { type: Object, required: true },
+});
+
+/** 结果网格配置；值全部来自 scenario 结果，UI 不做二次计算。 */
+const rows = computed(() => {
+  const result = props.result;
+  if (result == null) {
+    return [];
+  }
+  return [
+    {
+      key: "retirement-year",
+      label: "预计退休年份",
+      value: result.retirementYear,
+      unit: "年",
+      format: "integer",
+      testId: "result-retirement-year",
+    },
+    {
+      key: "current-age",
+      label: "当前年龄",
+      value: result.currentAge,
+      unit: "岁",
+      format: "integer",
+      testId: "result-current-age",
+    },
+    {
+      key: "future-years",
+      label: "未来待缴费年限",
+      value: result.futureYears,
+      unit: "年",
+      format: "integer",
+      testId: "result-future-years",
+    },
+    {
+      key: "total-years",
+      label: "预计累计缴费年限",
+      value: result.totalContributionYears,
+      unit: "年",
+      format: "number",
+      precision: 1,
+      testId: "result-total-years",
+    },
+    {
+      key: "minimum-years",
+      label: "退休年份最低缴费年限",
+      value: result.minimumYears,
+      unit: "年",
+      format: "number",
+      precision: 1,
+      testId: "result-minimum-years",
+    },
+    {
+      key: "average-index",
+      label: "平均缴费指数",
+      value: result.averageIndex,
+      format: "number",
+      precision: 2,
+      testId: "result-average-index",
+    },
+    {
+      key: "indexed-wage",
+      label: "本人指数化月平均缴费工资",
+      value: result.indexedWage,
+      unit: "元/月",
+      format: "currency",
+      testId: "result-indexed-wage",
+    },
+    {
+      key: "basic-pension",
+      label: "基础养老金",
+      value: result.basicPension,
+      unit: "元/月",
+      format: "currency",
+      testId: "basic-pension",
+    },
+    {
+      key: "personal-account-pension",
+      label: "个人账户养老金",
+      value: result.personalAccountPension,
+      unit: "元/月",
+      format: "currency",
+      testId: "personal-account-pension",
+    },
+    {
+      key: "future-cost",
+      label: "未来累计缴费成本",
+      value: result.futureContributionCost,
+      unit: "元",
+      format: "currency",
+      testId: "future-cost",
+    },
+    {
+      key: "total-investment",
+      label: "累计投入",
+      value: result.totalInvestment,
+      unit: "元",
+      format: "currency",
+      testId: "total-investment",
+    },
+    {
+      key: "payback-years",
+      label: "回本年限",
+      value: result.paybackYears,
+      unit: "年",
+      format: "number",
+      precision: 2,
+      testId: "payback-years",
+    },
+    {
+      key: "payout-years",
+      label: "退休后预计领取年限",
+      value: result.payoutYears,
+      unit: "年",
+      format: "integer",
+      testId: "payout-years",
+    },
+    {
+      key: "payout-months",
+      label: "退休后预计领取月数",
+      value: result.payoutYears * 12,
+      unit: "月",
+      format: "integer",
+      testId: "payout-months",
+    },
+    {
+      key: "static-pension",
+      label: "静态领取总额",
+      value: result.futurePensionStatic,
+      unit: "元",
+      format: "currency",
+      testId: "static-pension",
+    },
+  ];
+});
+</script>
+
+<template>
+  <section v-if="result" class="card result-card result-panel" data-testid="result-summary">
+    <h2 class="card__title">测算结果</h2>
+
+    <div class="result-panel__hero">
+      <p class="result-panel__hero-label">首月养老金合计</p>
+      <p class="result-panel__hero-value">
+        <span data-testid="total-pension" :data-value="result.totalPension">
+          {{ formatCurrency(result.totalPension) }}/月
+        </span>
+      </p>
+    </div>
+
+    <EligibilityAlert
+      :eligible="result.eligible"
+      :minimum-years="result.minimumYears"
+      :total-contribution-years="result.totalContributionYears"
+    />
+
+    <dl class="result-grid result-panel__grid">
+      <CalculatedResult
+        v-for="row in rows"
+        :key="row.key"
+        :label="row.label"
+        :value="row.value"
+        :unit="row.unit"
+        :format="row.format"
+        :precision="row.precision"
+        :test-id="row.testId"
+      />
+    </dl>
+
+    <p
+      v-if="!historicalContributionProvided"
+      class="result-panel__note"
+      data-testid="historical-cost-note"
+    >
+      历史累计缴费金额未填写，回本年限只含未来成本（未含历史投入）。
+    </p>
+
+    <ModelCaveats :data-info="dataInfo" />
+  </section>
+
+  <p v-else class="hint" data-testid="result-hint">填写完整参数后自动计算</p>
+</template>
