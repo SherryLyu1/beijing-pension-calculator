@@ -1,9 +1,10 @@
 <script setup>
-import { computed } from "vue";
+import { computed, nextTick, ref } from "vue";
 import { createAppState } from "./app/state.js";
 import InputField from "./components/InputField.vue";
 import FixedParameter from "./components/FixedParameter.vue";
 import { formatCurrency, formatNumber } from "./utils/format.js";
+import { MODEL_CONFIG } from "./config/modelConfig.js";
 
 const {
   currentYear,
@@ -25,9 +26,88 @@ const {
   clearInputs,
 } = createAppState();
 
-const showValidationBanner = computed(
-  () => !validation.value.ok && Object.keys(touched).length > 0,
+const FIELD_LABELS = {
+  birthYear: "出生年份",
+  retirementAge: "退休年龄",
+  lifeExpectancy: "预期寿命",
+  historicalYears: "历史缴费年限",
+  historicalIndex: "历史平均缴费指数",
+  accountBalance: "当前账户余额",
+  historicalContribution: "历史缴费金额",
+  coefficient: "未来缴费系数K",
+  growthRate: "增长率",
+};
+
+/**
+ * 获取字段当前值；growthRate 是顶层状态，不在 inputs 内。
+ *
+ * @param {string} field 字段名。
+ * @returns {unknown} 字段当前值。
+ */
+function fieldValue(field) {
+  return field === "growthRate" ? growthRate.value : inputs[field];
+}
+
+/**
+ * 只展示用户已交互或已有值的字段错误，避免空表单初次加载即提示大量错误。
+ * 消息带中文字段名，便于定位。
+ */
+const bannerIssues = computed(() =>
+  validation.value.issues
+    .filter((issue) => {
+      const field = issue.path[0];
+      return touched[field] || fieldValue(field) != null;
+    })
+    .map((issue, index) => {
+      const field = issue.path[0];
+      const label = FIELD_LABELS[field] ?? String(field);
+      return {
+        key: `${index}-${String(field)}-${issue.message}`,
+        text: `${label}：${issue.message}`,
+      };
+    }),
 );
+
+const showValidationBanner = computed(() => !validation.value.ok && bannerIssues.value.length > 0);
+
+const fixedRates = computed(() => ({
+  contribution: Math.round(MODEL_CONFIG.flexibleEmploymentContributionRate * 100),
+  personalAccount: Math.round(MODEL_CONFIG.personalAccountAllocationRate * 100),
+  basicPension: Math.round(MODEL_CONFIG.basicPensionRate * 100),
+}));
+
+const tabOrder = ["calc", "data", "sources"];
+const tabCalc = ref(null);
+const tabData = ref(null);
+const tabSources = ref(null);
+const tabRefs = { calc: tabCalc, data: tabData, sources: tabSources };
+
+/**
+ * 标签页键盘导航：左右方向键切换，Home/End 跳到首尾。
+ *
+ * @param {KeyboardEvent} event 键盘事件。
+ * @returns {void}
+ */
+function onTabKeydown(event) {
+  const currentIndex = tabOrder.indexOf(activeTab.value);
+  let nextIndex;
+
+  if (event.key === "ArrowRight") {
+    nextIndex = (currentIndex + 1) % tabOrder.length;
+  } else if (event.key === "ArrowLeft") {
+    nextIndex = (currentIndex - 1 + tabOrder.length) % tabOrder.length;
+  } else if (event.key === "Home") {
+    nextIndex = 0;
+  } else if (event.key === "End") {
+    nextIndex = tabOrder.length - 1;
+  } else {
+    return;
+  }
+
+  event.preventDefault();
+  activeTab.value = tabOrder[nextIndex];
+  nextTick(() => tabRefs[activeTab.value].value?.focus());
+}
 
 const inputError = (field) => fieldError(field);
 
@@ -78,46 +158,61 @@ const derivedRows = computed(() => [
     <nav class="tabs" role="tablist" aria-label="页面切换">
       <button
         id="tab-calc"
+        ref="tabCalc"
         class="tabs__button"
         :class="{ 'tabs__button--active': activeTab === 'calc' }"
         type="button"
         role="tab"
         data-testid="tab-calc"
         :aria-selected="activeTab === 'calc'"
+        :tabindex="activeTab === 'calc' ? 0 : -1"
         aria-controls="panel-calc"
         @click="activeTab = 'calc'"
+        @keydown="onTabKeydown"
       >
         测算
       </button>
       <button
         id="tab-data"
+        ref="tabData"
         class="tabs__button"
         :class="{ 'tabs__button--active': activeTab === 'data' }"
         type="button"
         role="tab"
         data-testid="tab-data"
         :aria-selected="activeTab === 'data'"
+        :tabindex="activeTab === 'data' ? 0 : -1"
         aria-controls="panel-data"
         @click="activeTab = 'data'"
+        @keydown="onTabKeydown"
       >
         数据与假设
       </button>
       <button
         id="tab-sources"
+        ref="tabSources"
         class="tabs__button"
         :class="{ 'tabs__button--active': activeTab === 'sources' }"
         type="button"
         role="tab"
         data-testid="tab-sources"
         :aria-selected="activeTab === 'sources'"
+        :tabindex="activeTab === 'sources' ? 0 : -1"
         aria-controls="panel-sources"
         @click="activeTab = 'sources'"
+        @keydown="onTabKeydown"
       >
         来源与说明
       </button>
     </nav>
 
-    <div v-if="activeTab === 'calc'" id="panel-calc" role="tabpanel" aria-labelledby="tab-calc">
+    <div
+      v-show="activeTab === 'calc'"
+      id="panel-calc"
+      role="tabpanel"
+      tabindex="0"
+      aria-labelledby="tab-calc"
+    >
       <div
         v-if="showValidationBanner"
         class="alert alert--error"
@@ -126,7 +221,7 @@ const derivedRows = computed(() => [
       >
         <p class="alert__title">请先修正以下输入：</p>
         <ul class="alert__list">
-          <li v-for="message in validation.errors" :key="message">{{ message }}</li>
+          <li v-for="issue in bannerIssues" :key="issue.key">{{ issue.text }}</li>
         </ul>
       </div>
 
@@ -159,7 +254,7 @@ const derivedRows = computed(() => [
             :model-value="inputs.startContributionYear"
             unit="年"
             tag="可选"
-            description="留空表示从当前年份开始规划。"
+            description="仅用于参保经历核对，不参与测算结果。"
             :min="1900"
             :max="2100"
             :step="1"
@@ -285,32 +380,32 @@ const derivedRows = computed(() => [
           />
         </div>
 
-        <div class="fixed-grid">
+        <div class="fixed-grid" data-testid="fixed-parameters">
           <FixedParameter
             label="灵活就业缴费比例"
-            value="20"
+            :value="fixedRates.contribution"
             unit="%"
             source-id="S01"
-            description="按缴费基数的 20% 缴纳。"
+            :description="`按缴费基数的 ${fixedRates.contribution}% 缴纳。`"
           />
           <FixedParameter
             label="个人账户划入比例"
-            value="8"
+            :value="fixedRates.personalAccount"
             unit="%"
             source-id="S01"
-            description="缴费基数的 8% 计入个人账户。"
+            :description="`缴费基数的 ${fixedRates.personalAccount}% 计入个人账户。`"
           />
           <FixedParameter
             label="基础养老金计发比例"
-            value="1"
+            :value="fixedRates.basicPension"
             unit="%"
             source-id="S01"
-            description="每满 1 年缴费按 1% 计发。"
+            :description="`每满 1 年缴费按 ${fixedRates.basicPension}% 计发。`"
           />
           <FixedParameter
             label="个人账户记账利率"
             value="不计算利息"
-            source-id="S01"
+            source-id="模型简化"
             description="保守口径，不计个人账户利息。"
           />
         </div>
@@ -370,13 +465,14 @@ const derivedRows = computed(() => [
         </p>
       </section>
 
-      <p v-else class="hint" data-testid="result-hint">填写完整参数后自动计算</p>
+      <p v-else-if="!calcError" class="hint" data-testid="result-hint">填写完整参数后自动计算</p>
     </div>
 
     <section
-      v-else-if="activeTab === 'data'"
+      v-show="activeTab === 'data'"
       id="panel-data"
       role="tabpanel"
+      tabindex="0"
       aria-labelledby="tab-data"
     >
       <div class="card">
@@ -399,7 +495,13 @@ const derivedRows = computed(() => [
       </div>
     </section>
 
-    <section v-else id="panel-sources" role="tabpanel" aria-labelledby="tab-sources">
+    <section
+      v-show="activeTab === 'sources'"
+      id="panel-sources"
+      role="tabpanel"
+      tabindex="0"
+      aria-labelledby="tab-sources"
+    >
       <div class="card">
         <h2 class="card__title">来源与说明</h2>
         <p class="placeholder-text">来源页将在 Task 14 完成。</p>

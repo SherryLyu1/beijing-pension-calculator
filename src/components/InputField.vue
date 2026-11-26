@@ -81,6 +81,6 @@ function onInput(event) {
     </div>
 
     <p v-if="description" class="field-description">{{ description }}</p>
-    <p v-if="error" :id="errorId" class="field-error" role="alert">{{ error }}</p>
+    <p v-if="error" :id="errorId" class="field-error">{{ error }}</p>
   </div>
 </template>

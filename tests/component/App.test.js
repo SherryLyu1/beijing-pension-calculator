@@ -2,6 +2,19 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { mount, flushPromises } from "@vue/test-utils";
 import { nextTick } from "vue";
 import App from "../../src/App.vue";
+import { STORAGE_KEY } from "../../src/data/storage.js";
+import { MODEL_CONFIG } from "../../src/config/modelConfig.js";
+
+const VALID_INPUTS = {
+  birthYear: 1991,
+  retirementAge: 60,
+  lifeExpectancy: 85,
+  historicalYears: 10,
+  historicalIndex: 0.6,
+  accountBalance: 100000,
+  historicalContribution: 80000,
+  coefficient: 0.6,
+};
 
 async function setInput(wrapper, id, value) {
   await wrapper.get(`#${id}`).setValue(String(value));
@@ -23,14 +36,23 @@ function totalPensionValue(wrapper) {
   return Number(wrapper.get('[data-testid="total-pension"]').attributes("data-value"));
 }
 
+function seedState(inputs) {
+  localStorage.setItem(
+    STORAGE_KEY,
+    JSON.stringify({ schemaVersion: 3, inputs, wageOverrides: [], growthRate: 0.02 }),
+  );
+}
+
 beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-11-26T00:00:00Z"));
+  vi.restoreAllMocks();
   localStorage.clear();
 });
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.restoreAllMocks();
   localStorage.clear();
 });
 
@@ -52,6 +74,7 @@ describe("App", () => {
     ]) {
       expect(wrapper.find(`#${id}`).exists()).toBe(true);
     }
+    expect(wrapper.find('[data-testid="validation-banner"]').exists()).toBe(false);
   });
 
   it("derives age and retirement year and computes a result", async () => {
@@ -88,20 +111,131 @@ describe("App", () => {
 
     expect(wrapper.text()).toContain("退休年龄必须大于当前年龄");
     expect(wrapper.find('[data-testid="result-summary"]').exists()).toBe(false);
+    expect(wrapper.get("#retirement-age").attributes("aria-invalid")).toBe("true");
+    expect(wrapper.get('[data-testid="retirement-year"]').text()).toBe("—");
   });
 
   it("switches between the data and sources tabs", async () => {
     const wrapper = mount(App);
+    expect(wrapper.get("#panel-data").attributes("style")).toContain("display: none");
 
     await wrapper.get('[data-testid="tab-data"]').trigger("click");
     await nextTick();
+    expect(wrapper.get("#panel-data").attributes("style") ?? "").not.toContain("display: none");
+    expect(wrapper.get("#panel-calc").attributes("style")).toContain("display: none");
     expect(wrapper.text()).toContain("2025.1");
     expect(wrapper.text()).toContain("2025");
     expect(wrapper.text()).toContain("数据表与高级覆盖将在 Task 13 完成");
 
     await wrapper.get('[data-testid="tab-sources"]').trigger("click");
     await nextTick();
+    expect(wrapper.get("#panel-sources").attributes("style") ?? "").not.toContain("display: none");
     expect(wrapper.text()).toContain("来源页将在 Task 14 完成");
+  });
+
+  it("moves between tabs with arrow keys and roving tabindex", async () => {
+    const wrapper = mount(App);
+    const calcTab = wrapper.get('[data-testid="tab-calc"]');
+
+    expect(calcTab.attributes("tabindex")).toBe("0");
+    expect(wrapper.get('[data-testid="tab-data"]').attributes("tabindex")).toBe("-1");
+
+    await calcTab.trigger("keydown", { key: "ArrowRight" });
+    await nextTick();
+
+    expect(wrapper.get('[data-testid="tab-data"]').attributes("aria-selected")).toBe("true");
+    expect(wrapper.get('[data-testid="tab-data"]').attributes("tabindex")).toBe("0");
+    expect(calcTab.attributes("tabindex")).toBe("-1");
+    expect(wrapper.get("#panel-data").attributes("style") ?? "").not.toContain("display: none");
+
+    await wrapper.get('[data-testid="tab-data"]').trigger("keydown", { key: "ArrowRight" });
+    await nextTick();
+
+    expect(wrapper.get('[data-testid="tab-sources"]').attributes("aria-selected")).toBe("true");
+  });
+
+  it("derives the fixed parameters from the model config", () => {
+    const wrapper = mount(App);
+    const cards = wrapper.findAll(".fixed-parameter");
+
+    expect(cards).toHaveLength(4);
+    expect(cards[0].text()).toContain(
+      `${Math.round(MODEL_CONFIG.flexibleEmploymentContributionRate * 100)}%`,
+    );
+    expect(cards[1].text()).toContain(
+      `${Math.round(MODEL_CONFIG.personalAccountAllocationRate * 100)}%`,
+    );
+    expect(cards[2].text()).toContain(`${Math.round(MODEL_CONFIG.basicPensionRate * 100)}%`);
+    expect(cards[3].text()).toContain("模型简化");
+    expect(cards[3].text()).not.toContain("依据 S01");
+  });
+
+  it("does not show banner errors for untouched empty fields", async () => {
+    const wrapper = mount(App);
+
+    await setInput(wrapper, "birth-year", 1991);
+    await nextTick();
+
+    expect(wrapper.find('[data-testid="validation-banner"]').exists()).toBe(false);
+
+    await setInput(wrapper, "life-expectancy", 85);
+    await setInput(wrapper, "retirement-age", 35);
+    await nextTick();
+
+    const banner = wrapper.get('[data-testid="validation-banner"]');
+    expect(banner.text()).toContain("退休年龄：退休年龄必须大于当前年龄");
+    expect(banner.text()).not.toContain("历史缴费年限");
+  });
+
+  it("shows persisted invalid inputs as touched after reload", async () => {
+    seedState({ ...VALID_INPUTS, retirementAge: 35 });
+
+    const wrapper = mount(App);
+    await nextTick();
+
+    expect(wrapper.find('[data-testid="validation-banner"]').exists()).toBe(true);
+    expect(wrapper.get("#retirement-age").attributes("aria-invalid")).toBe("true");
+    expect(wrapper.find('[data-testid="result-summary"]').exists()).toBe(false);
+  });
+
+  it("shows a storage banner when saving fails", async () => {
+    const wrapper = mount(App);
+    await setInput(wrapper, "birth-year", 1991);
+    await nextTick();
+
+    vi.spyOn(localStorage, "setItem").mockImplementation(() => {
+      throw new Error("boom");
+    });
+
+    await setInput(wrapper, "retirement-age", 60);
+    await nextTick();
+
+    expect(wrapper.find('[data-testid="storage-error"]').exists()).toBe(true);
+  });
+
+  it("resets to defaults and clears storage until the next edit", async () => {
+    const wrapper = mount(App);
+    await fillValidInputs(wrapper);
+    await nextTick();
+    expect(localStorage.getItem(STORAGE_KEY)).not.toBeNull();
+
+    await wrapper.get('[data-testid="reset-button"]').trigger("click");
+    await nextTick();
+    await nextTick();
+
+    expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+    expect(wrapper.get("#birth-year").element.value).toBe("");
+    expect(wrapper.get("#coefficient").element.value).toBe("60");
+
+    await setInput(wrapper, "birth-year", 1991);
+    await nextTick();
+    expect(localStorage.getItem(STORAGE_KEY)).not.toBeNull();
+
+    await wrapper.get('[data-testid="clear-button"]').trigger("click");
+    await nextTick();
+
+    expect(wrapper.get("#birth-year").element.value).toBe("");
+    expect(wrapper.get("#growth-rate").element.value).toBe("2");
   });
 
   it("persists inputs, overrides and growth rate to localStorage", async () => {
@@ -110,7 +244,7 @@ describe("App", () => {
     await nextTick();
     await flushPromises();
 
-    const raw = localStorage.getItem("pension-state");
+    const raw = localStorage.getItem(STORAGE_KEY);
     expect(raw).not.toBeNull();
 
     const saved = JSON.parse(raw);

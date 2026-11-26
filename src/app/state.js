@@ -1,8 +1,9 @@
-import { computed, reactive, ref, toRaw, watch } from "vue";
+import { computed, nextTick, reactive, ref, toRaw, watch } from "vue";
 import { calculateScenario } from "../calculator/scenario.js";
 import { validateInputs } from "../calculator/validation.js";
 import { clearState, loadState, saveState } from "../data/storage.js";
 import { WAGE_DATA, WAGE_DATA_LAST_VERIFIED, WAGE_DATA_VERSION } from "../data/wageData.js";
+import { MODEL_CONFIG } from "../config/modelConfig.js";
 
 /** 默认缴费指数（K）。 */
 const DEFAULT_COEFFICIENT = 0.6;
@@ -63,6 +64,21 @@ function isInteger(value) {
 }
 
 /**
+ * 判断工资增长率是否在可保存范围内（0–20%）。
+ *
+ * @param {unknown} value 待判断值。
+ * @returns {boolean} 是否为有限且有效的增长率。
+ */
+function isValidGrowthRate(value) {
+  return (
+    typeof value === "number" &&
+    Number.isFinite(value) &&
+    value >= MODEL_CONFIG.growthRateMin &&
+    value <= MODEL_CONFIG.growthRateMax
+  );
+}
+
+/**
  * 创建页面状态。每次调用都会读取一次本地存储并新建全部响应式数据，
  * 因此测试可以在挂载前伪造系统时间。
  *
@@ -72,13 +88,30 @@ function isInteger(value) {
  */
 export function createAppState({ currentYear = new Date().getFullYear() } = {}) {
   const saved = loadState();
+  const initialGrowthRate = isValidGrowthRate(saved.growthRate)
+    ? saved.growthRate
+    : DEFAULT_GROWTH_RATE;
 
   const inputs = reactive(restoreInputs(saved.inputs));
-  const growthRate = ref(saved.growthRate ?? DEFAULT_GROWTH_RATE);
+  const growthRate = ref(initialGrowthRate);
   const wageOverrides = ref(saved.wageOverrides ?? []);
   const touched = reactive({});
   const activeTab = ref("calc");
   const storageError = ref("");
+
+  // 重新加载时，已保存的非空输入视为用户已交互，立即显示持久化的错误。
+  // 只遍历本地存储中的字段，避免把默认值（如 60% 的 K）也标记为已交互。
+  for (const [key, value] of Object.entries(saved.inputs)) {
+    if (value != null && key in inputs) {
+      touched[key] = true;
+    }
+  }
+
+  // growthRate 被清空或越界时，持久化仍写入最后一个合法值，避免整份输入无法保存。
+  let lastValidGrowthRate = initialGrowthRate;
+
+  // “恢复默认”需要真正清空本地存储；跳过紧随其后的一次自动保存。
+  let suppressNextSave = false;
 
   const dataInfo = {
     version: WAGE_DATA_VERSION,
@@ -138,17 +171,33 @@ export function createAppState({ currentYear = new Date().getFullYear() } = {}) 
     isInteger(inputs.birthYear) ? currentYear - inputs.birthYear : null,
   );
 
-  /** 退休年份；出生年份与退休年龄均为整数时才计算。 */
-  const retirementYear = computed(() =>
-    isInteger(inputs.birthYear) && isInteger(inputs.retirementAge)
-      ? inputs.birthYear + inputs.retirementAge
-      : null,
-  );
+  /**
+   * 退休年份；出生年份与退休年龄均为整数、退休年龄在 40–70 且大于当前年龄时才计算。
+   * 非法退休年龄返回 null，避免界面显示误导性的年份。
+   */
+  const retirementYear = computed(() => {
+    if (!isInteger(inputs.birthYear) || !isInteger(inputs.retirementAge)) {
+      return null;
+    }
+    if (
+      inputs.retirementAge < MODEL_CONFIG.retirementAgeMin ||
+      inputs.retirementAge > MODEL_CONFIG.retirementAgeMax
+    ) {
+      return null;
+    }
+    if (inputs.retirementAge <= currentYear - inputs.birthYear) {
+      return null;
+    }
+    return inputs.birthYear + inputs.retirementAge;
+  });
 
-  /** 距离退休的未来年限。 */
+  /** 距离退休的未来年限；退休年份无效时为 null。 */
   const futureYears = computed(() =>
     retirementYear.value == null ? null : retirementYear.value - currentYear,
   );
+
+  /** 用户是否填写了历史缴费金额；Task 12 需要据此提示“未含历史投入”。 */
+  const historicalContributionProvided = computed(() => inputs.historicalContribution != null);
 
   /**
    * 完整测算。校验失败时返回空结果；计算异常被捕获为错误消息，
@@ -178,11 +227,20 @@ export function createAppState({ currentYear = new Date().getFullYear() } = {}) 
   watch(
     [inputs, growthRate, wageOverrides],
     () => {
+      if (suppressNextSave) {
+        suppressNextSave = false;
+        return;
+      }
+      if (isValidGrowthRate(growthRate.value)) {
+        lastValidGrowthRate = growthRate.value;
+      }
       try {
         saveState({
           inputs: { ...toRaw(inputs) },
           wageOverrides: toRaw(wageOverrides.value),
-          growthRate: growthRate.value,
+          // 输入框暂时为空或越界时沿用最后一个合法值，保证其他编辑仍能保存。
+          // 校验错误由 validation 展示，不写入 storageError。
+          growthRate: isValidGrowthRate(growthRate.value) ? growthRate.value : lastValidGrowthRate,
         });
         storageError.value = "";
       } catch (error) {
@@ -194,11 +252,13 @@ export function createAppState({ currentYear = new Date().getFullYear() } = {}) 
 
   /**
    * 恢复默认：删除本地存储并清空全部输入、增长率与覆盖记录。
+   * 本次重置触发的自动保存会被跳过，因此本地存储保持为空，直到用户再次修改。
    *
    * @returns {void}
    */
   function reset() {
     clearState();
+    suppressNextSave = true;
     Object.assign(inputs, defaultInputs());
     growthRate.value = DEFAULT_GROWTH_RATE;
     wageOverrides.value = [];
@@ -206,6 +266,11 @@ export function createAppState({ currentYear = new Date().getFullYear() } = {}) 
       delete touched[key];
     }
     storageError.value = "";
+    lastValidGrowthRate = DEFAULT_GROWTH_RATE;
+    // 若重置没有产生任何变化（watch 不会触发），也要解除抑制标记。
+    nextTick(() => {
+      suppressNextSave = false;
+    });
   }
 
   /**
@@ -238,6 +303,7 @@ export function createAppState({ currentYear = new Date().getFullYear() } = {}) 
     currentAge,
     retirementYear,
     futureYears,
+    historicalContributionProvided,
     calculation,
     result,
     reset,
