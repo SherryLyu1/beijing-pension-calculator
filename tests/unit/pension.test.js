@@ -21,27 +21,30 @@ describe("average contribution index", () => {
     expect(calculateAverageContributionIndex(0.6, 10, 1.0, 25)).toBeCloseTo(0.8857142857, 8);
   });
   it("throws when total years are zero", () => {
+    expect(() => calculateAverageContributionIndex(0.6, 0, 0.6, 0)).toThrow(RangeError);
     expect(() => calculateAverageContributionIndex(0.6, 0, 0.6, 0)).toThrow(
-      "Total contribution years must be greater than 0",
+      "historicalYears + futureYears must be greater than 0",
     );
   });
 });
 
 describe("basic pension", () => {
   it("computes the golden amount", () => {
-    expect(calculateBasicPension(19301.247, 0.6, 35)).toBeCloseTo(5404.3492, 2);
+    expect(calculateBasicPension(19301.247, 0.6, 35)).toBeCloseTo(5404.34916, 6);
   });
 });
 
 describe("personal account pension and total", () => {
   it("computes the golden amounts", () => {
-    expect(calculatePersonalAccountPension(325821.3003, 139)).toBeCloseTo(2344.0381, 2);
-    expect(calculateTotalPension(5404.3492, 2344.0381)).toBeCloseTo(7748.3873, 2);
+    expect(calculatePersonalAccountPension(325821.3003, 139)).toBeCloseTo(2344.03813165, 6);
+    expect(calculateTotalPension(5404.34916, 2344.03813165)).toBeCloseTo(7748.38729165, 6);
   });
   it("throws when payment months are not positive", () => {
+    expect(() => calculatePersonalAccountPension(100000, 0)).toThrow(RangeError);
     expect(() => calculatePersonalAccountPension(100000, 0)).toThrow(
       "paymentMonths must be greater than 0",
     );
+    expect(() => calculatePersonalAccountPension(100000, -1)).toThrow(RangeError);
     expect(() => calculatePersonalAccountPension(100000, -1)).toThrow(
       "paymentMonths must be greater than 0",
     );

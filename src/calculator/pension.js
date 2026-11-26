@@ -7,7 +7,8 @@ import { MODEL_CONFIG } from "../config/modelConfig.js";
  * 划入比例来源：国发〔2005〕38号（S01）。
  *
  * @param {number} contributionWage 缴费工资基数（元/月，通常为上年度全口径平均工资）。
- * @param {number} coefficient 缴费指数（K），取值区间见 MODEL_CONFIG.coefficientMin/Max。
+ * @param {number} coefficient 缴费指数（K），取值必须在 MODEL_CONFIG.coefficientMin（0.6）
+ *   至 coefficientMax（3.0）之间。本函数不校验该参数，由调用方/校验层保证合法。
  * @returns {number} 个人账户年新增金额（元/年）。
  */
 export function calculateAnnualPersonalAccountIncrease(contributionWage, coefficient) {
@@ -18,13 +19,15 @@ export function calculateAnnualPersonalAccountIncrease(contributionWage, coeffic
  * 计算平均缴费指数。
  *
  * 公式：平均指数 =（历史指数 × 历史缴费年限 + 未来指数 × 未来缴费年限）÷ 总缴费年限。
+ * 公式来源：国发〔2005〕38号（S01）。
  *
  * @param {number} historicalIndex 历史平均缴费指数。
  * @param {number} historicalYears 历史已缴费年限（年）。
  * @param {number} futureIndex 未来缴费指数。
  * @param {number} futureYears 未来计划缴费年限（年）。
  * @returns {number} 加权的平均缴费指数。
- * @throws {Error} 总缴费年限不大于 0 时。
+ * @throws {RangeError} 总缴费年限（historicalYears + futureYears）不大于 0 时。
+ *   负数与 NaN 等非法输入由校验层先行拒绝，不会进入本函数。
  */
 export function calculateAverageContributionIndex(
   historicalIndex,
@@ -33,7 +36,9 @@ export function calculateAverageContributionIndex(
   futureYears,
 ) {
   const totalYears = historicalYears + futureYears;
-  if (totalYears <= 0) throw new Error("Total contribution years must be greater than 0");
+  if (totalYears <= 0) {
+    throw new RangeError("historicalYears + futureYears must be greater than 0");
+  }
   return (historicalIndex * historicalYears + futureIndex * futureYears) / totalYears;
 }
 
@@ -63,10 +68,11 @@ export function calculateBasicPension(pensionBase, averageIndex, totalContributi
  * @param {number} accountBalance 个人账户储存额（元）。
  * @param {number} paymentMonths 计发月数（月）。
  * @returns {number} 月个人账户养老金（元/月）。
- * @throws {Error} paymentMonths 不大于 0 时。
+ * @throws {RangeError} paymentMonths 不大于 0 时。
+ *   负数与 NaN 等非法输入由校验层先行拒绝，不会进入本函数。
  */
 export function calculatePersonalAccountPension(accountBalance, paymentMonths) {
-  if (paymentMonths <= 0) throw new Error("paymentMonths must be greater than 0");
+  if (paymentMonths <= 0) throw new RangeError("paymentMonths must be greater than 0");
   return accountBalance / paymentMonths;
 }
 
