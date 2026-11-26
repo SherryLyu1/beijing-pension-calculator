@@ -21,6 +21,10 @@
   - 个人账户新增随 K 变化：`缴费口径社平 × K × 8% × 12`。
   - 预测值不持久化；localStorage 只保存用户输入和覆盖。
   - 单文件 HTML 构建，file:// 可用，同时部署 GitHub Pages。
+  - Node 20.20.2 / 22（`engines: ^20.19.0 || ^22.0.0`）；CI 用 Node 20。
+  - zod 4.x（升级以清 high 安全公告；Task 9 的 `safeParse` / `error.issues` 用法兼容）。
+  - `@vue/test-utils` 钉 `2.4.6`，避免 Node 22+ 传递依赖。
+  - Vitest 显式排除 `tests/e2e/**`，E2E 只由 Playwright 收集。
 
 **执行方式：** 每个任务按「写失败测试 → 运行确认失败 → 写最小实现 → 运行确认通过 → commit」执行。任务按顺序做，不要跳。
 
@@ -391,6 +395,7 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run format:check
+      - run: npm audit --omit=dev --audit-level=high
 
   unit:
     name: Unit & Golden Tests
@@ -667,7 +672,7 @@ jobs:
 
 **Files:**
 
-- Create: `package.json`, `vite.config.js`, `vitest.config.js`, `playwright.config.js`, `eslint.config.js`, `.prettierrc`, `.gitignore`, `index.html`, `src/main.js`, `src/App.vue`, `src/styles/variables.css`, `src/styles/layout.css`, `src/styles/components.css`, `tests/component/App.test.js`
+- Create: `package.json`, `vite.config.js`, `vitest.config.js`, `playwright.config.js`, `eslint.config.js`, `.prettierrc`, `.gitignore`, `.nvmrc`, `index.html`, `src/main.js`, `src/App.vue`, `src/styles/variables.css`, `src/styles/layout.css`, `src/styles/components.css`, `tests/component/App.test.js`
 
 - [ ] **Step 1: 创建 `package.json`**
 
@@ -677,6 +682,7 @@ jobs:
   "private": true,
   "version": "0.1.0",
   "type": "module",
+  "engines": { "node": "^20.19.0 || ^22.0.0" },
   "scripts": {
     "dev": "vite",
     "build": "vite build",
@@ -694,7 +700,7 @@ jobs:
   },
   "dependencies": {
     "vue": "^3.5.13",
-    "zod": "^3.24.1"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.10.1",
@@ -702,8 +708,9 @@ jobs:
     "@playwright/test": "^1.49.1",
     "@vitejs/plugin-vue": "^5.2.1",
     "@vitest/coverage-v8": "^2.1.8",
-    "@vue/test-utils": "^2.4.6",
+    "@vue/test-utils": "2.4.6",
     "eslint": "^9.17.0",
+    "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-vue": "^9.32.0",
     "fast-check": "^3.23.1",
     "globals": "^15.14.0",
@@ -735,13 +742,14 @@ export default defineConfig({
 `vitest.config.js`：
 
 ```js
-import { defineConfig } from "vitest/config";
+import { defineConfig, configDefaults } from "vitest/config";
 import vue from "@vitejs/plugin-vue";
 
 export default defineConfig({
   plugins: [vue()],
   test: {
     environment: "happy-dom",
+    exclude: [...configDefaults.exclude, "tests/e2e/**"],
     coverage: {
       provider: "v8",
       reporter: ["text", "html", "json-summary"],
@@ -764,7 +772,9 @@ export default defineConfig({
     port: 4173,
     reuseExistingServer: !process.env.CI,
   },
-  use: { baseURL: "http://localhost:4173", trace: "on-first-retry" },
+  retries: process.env.CI ? 1 : 0,
+  reporter: [["html", { open: "never" }]],
+  use: { baseURL: "http://localhost:4173", trace: "retain-on-failure" },
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },
     { name: "mobile", use: { ...devices["Pixel 5"] } },
@@ -776,6 +786,7 @@ export default defineConfig({
 
 ```js
 import js from "@eslint/js";
+import eslintConfigPrettier from "eslint-config-prettier/flat";
 import globals from "globals";
 import pluginVue from "eslint-plugin-vue";
 
@@ -787,6 +798,7 @@ export default [
       globals: { ...globals.browser, ...globals.node },
     },
   },
+  eslintConfigPrettier,
   { ignores: ["dist", "coverage", "playwright-report", "node_modules"] },
 ];
 ```
@@ -806,6 +818,12 @@ coverage/
 playwright-report/
 test-results/
 .DS_Store
+```
+
+`.nvmrc`：
+
+```text
+20.20.2
 ```
 
 - [ ] **Step 3: 创建最小应用和失败测试**
@@ -903,7 +921,7 @@ import App from "../../src/App.vue";
 describe("App", () => {
   it("renders the tool title", () => {
     const wrapper = mount(App);
-    expect(wrapper.text()).toContain("北京灵活就业人员养老金测算工具");
+    expect(wrapper.get("h1").text()).toBe("北京灵活就业人员养老金测算工具");
   });
 });
 ```
@@ -943,9 +961,7 @@ if (externalAsset.test(html)) {
 }
 const { size } = await stat("dist/index.html");
 if (size > 5 * 1024 * 1024) {
-  console.warn(
-    `Warning: dist/index.html is ${(size / 1024 / 1024).toFixed(1)} MB`,
-  );
+  console.warn(`Warning: dist/index.html is ${(size / 1024 / 1024).toFixed(1)} MB`);
 }
 console.log("Single-file check passed");
 ```
@@ -1151,18 +1167,13 @@ Expected: FAIL。
 
 ```js
 export function buildTimeline({ birthYear, retirementAge, currentYear }) {
-  if (!Number.isInteger(birthYear))
-    throw new Error("birthYear must be an integer");
-  if (!Number.isInteger(retirementAge))
-    throw new Error("retirementAge must be an integer");
-  if (retirementAge < 40 || retirementAge > 70)
-    throw new Error("retirementAge must be 40-70");
-  if (birthYear > currentYear)
-    throw new Error("birthYear cannot be after currentYear");
+  if (!Number.isInteger(birthYear)) throw new Error("birthYear must be an integer");
+  if (!Number.isInteger(retirementAge)) throw new Error("retirementAge must be an integer");
+  if (retirementAge < 40 || retirementAge > 70) throw new Error("retirementAge must be 40-70");
+  if (birthYear > currentYear) throw new Error("birthYear cannot be after currentYear");
 
   const currentAge = currentYear - birthYear;
-  if (retirementAge <= currentAge)
-    throw new Error("retirementAge must be greater than currentAge");
+  if (retirementAge <= currentAge) throw new Error("retirementAge must be greater than currentAge");
 
   const retirementYear = birthYear + retirementAge;
   const futureYears = retirementYear - currentYear;
@@ -1222,11 +1233,7 @@ export const WAGE_DATA_FIXTURE = [
 
 ```js
 import { describe, it, expect } from "vitest";
-import {
-  mergeWageData,
-  buildWageSeries,
-  SOURCE,
-} from "../../src/calculator/wageForecast.js";
+import { mergeWageData, buildWageSeries, SOURCE } from "../../src/calculator/wageForecast.js";
 
 const builtin = [
   {
@@ -1292,17 +1299,12 @@ describe("buildWageSeries", () => {
       fallbackEnabled: true,
     });
     expect(series.find((r) => r.year === 2030).contributionWage).toBe(13000);
-    expect(series.find((r) => r.year === 2031).contributionWage).toBeCloseTo(
-      13260,
-      6,
-    );
+    expect(series.find((r) => r.year === 2031).contributionWage).toBeCloseTo(13260, 6);
   });
 
   it("falls back to the other series when one is missing", () => {
     const series = buildWageSeries({
-      records: [
-        { year: 2026, contributionWage: 12000, sourceType: SOURCE.BUILTIN },
-      ],
+      records: [{ year: 2026, contributionWage: 12000, sourceType: SOURCE.BUILTIN }],
       startYear: 2026,
       endYear: 2026,
       growthRate: 0.02,
@@ -1315,9 +1317,7 @@ describe("buildWageSeries", () => {
 
   it("leaves missing data missing when fallback is off", () => {
     const series = buildWageSeries({
-      records: [
-        { year: 2026, contributionWage: 12000, sourceType: SOURCE.BUILTIN },
-      ],
+      records: [{ year: 2026, contributionWage: 12000, sourceType: SOURCE.BUILTIN }],
       startYear: 2026,
       endYear: 2026,
       growthRate: 0.02,
@@ -1352,8 +1352,7 @@ export function mergeWageData(builtinRecords, overrides = []) {
     map.set(record.year, {
       ...record,
       sourceType: SOURCE.BUILTIN,
-      contributionSource:
-        record.contributionWage != null ? SOURCE.BUILTIN : null,
+      contributionSource: record.contributionWage != null ? SOURCE.BUILTIN : null,
       pensionSource: record.pensionBase != null ? SOURCE.BUILTIN : null,
     });
   }
@@ -1361,17 +1360,11 @@ export function mergeWageData(builtinRecords, overrides = []) {
     const base = map.get(override.year) ?? { year: override.year };
     map.set(override.year, {
       ...base,
-      contributionWage:
-        override.contributionWage ?? base.contributionWage ?? null,
+      contributionWage: override.contributionWage ?? base.contributionWage ?? null,
       pensionBase: override.pensionBase ?? base.pensionBase ?? null,
       contributionSource:
-        override.contributionWage != null
-          ? SOURCE.OVERRIDE
-          : (base.contributionSource ?? null),
-      pensionSource:
-        override.pensionBase != null
-          ? SOURCE.OVERRIDE
-          : (base.pensionSource ?? null),
+        override.contributionWage != null ? SOURCE.OVERRIDE : (base.contributionSource ?? null),
+      pensionSource: override.pensionBase != null ? SOURCE.OVERRIDE : (base.pensionSource ?? null),
       sourceType: SOURCE.OVERRIDE,
       remark: override.remark ?? base.remark,
       updatedAt: override.updatedAt ?? base.updatedAt,
@@ -1456,8 +1449,7 @@ export const WAGE_DATA = [
     pensionBase: 12049,
     source:
       "北京市人社局：2025年度缴费基数上下限通告（京人社发〔2025〕11号）；2025年养老金计发基数通告（京人社发〔2025〕13号）",
-    sourceUrl:
-      "https://rsj.beijing.gov.cn/xxgk/2024zcwj/202509/t20250918_4204880.html",
+    sourceUrl: "https://rsj.beijing.gov.cn/xxgk/2024zcwj/202509/t20250918_4204880.html",
     updatedAt: "2026-11-26",
   },
 ];
@@ -1467,11 +1459,7 @@ export const WAGE_DATA = [
 
 ```js
 import { describe, it, expect } from "vitest";
-import {
-  WAGE_DATA,
-  WAGE_DATA_VERSION,
-  WAGE_DATA_LAST_VERIFIED,
-} from "../../src/data/wageData.js";
+import { WAGE_DATA, WAGE_DATA_VERSION, WAGE_DATA_LAST_VERIFIED } from "../../src/data/wageData.js";
 
 describe("wageData", () => {
   it("has unique ascending years", () => {
@@ -1549,31 +1537,16 @@ import {
 
 describe("personal account increase", () => {
   it("computes the golden amount", () => {
-    expect(calculateAnnualPersonalAccountIncrease(12000, 0.6)).toBeCloseTo(
-      6912,
-      6,
-    );
-    expect(calculateAnnualPersonalAccountIncrease(12000, 1.0)).toBeCloseTo(
-      11520,
-      6,
-    );
-    expect(calculateAnnualPersonalAccountIncrease(12000, 2.0)).toBeCloseTo(
-      23040,
-      6,
-    );
+    expect(calculateAnnualPersonalAccountIncrease(12000, 0.6)).toBeCloseTo(6912, 6);
+    expect(calculateAnnualPersonalAccountIncrease(12000, 1.0)).toBeCloseTo(11520, 6);
+    expect(calculateAnnualPersonalAccountIncrease(12000, 2.0)).toBeCloseTo(23040, 6);
   });
 });
 
 describe("average contribution index", () => {
   it("weights historical and future years", () => {
-    expect(calculateAverageContributionIndex(0.6, 10, 0.6, 25)).toBeCloseTo(
-      0.6,
-      10,
-    );
-    expect(calculateAverageContributionIndex(0.6, 10, 1.0, 25)).toBeCloseTo(
-      0.8857142857,
-      8,
-    );
+    expect(calculateAverageContributionIndex(0.6, 10, 0.6, 25)).toBeCloseTo(0.6, 10);
+    expect(calculateAverageContributionIndex(0.6, 10, 1.0, 25)).toBeCloseTo(0.8857142857, 8);
   });
 });
 
@@ -1585,14 +1558,8 @@ describe("basic pension", () => {
 
 describe("personal account pension and total", () => {
   it("computes the golden amounts", () => {
-    expect(calculatePersonalAccountPension(325821.3003, 139)).toBeCloseTo(
-      2344.0381,
-      2,
-    );
-    expect(calculateTotalPension(5404.3492, 2344.0381)).toBeCloseTo(
-      7748.3873,
-      2,
-    );
+    expect(calculatePersonalAccountPension(325821.3003, 139)).toBeCloseTo(2344.0381, 2);
+    expect(calculateTotalPension(5404.3492, 2344.0381)).toBeCloseTo(7748.3873, 2);
   });
 });
 ```
@@ -1610,12 +1577,7 @@ Expected: FAIL。
 import { MODEL_CONFIG } from "../config/modelConfig.js";
 
 export function calculateAnnualContributionCost(contributionWage, coefficient) {
-  return (
-    contributionWage *
-    coefficient *
-    MODEL_CONFIG.flexibleEmploymentContributionRate *
-    12
-  );
+  return contributionWage * coefficient * MODEL_CONFIG.flexibleEmploymentContributionRate * 12;
 }
 ```
 
@@ -1624,16 +1586,8 @@ export function calculateAnnualContributionCost(contributionWage, coefficient) {
 ```js
 import { MODEL_CONFIG } from "../config/modelConfig.js";
 
-export function calculateAnnualPersonalAccountIncrease(
-  contributionWage,
-  coefficient,
-) {
-  return (
-    contributionWage *
-    coefficient *
-    MODEL_CONFIG.personalAccountAllocationRate *
-    12
-  );
+export function calculateAnnualPersonalAccountIncrease(contributionWage, coefficient) {
+  return contributionWage * coefficient * MODEL_CONFIG.personalAccountAllocationRate * 12;
 }
 
 export function calculateAverageContributionIndex(
@@ -1643,29 +1597,17 @@ export function calculateAverageContributionIndex(
   futureYears,
 ) {
   const totalYears = historicalYears + futureYears;
-  if (totalYears <= 0)
-    throw new Error("Total contribution years must be greater than 0");
-  return (
-    (historicalIndex * historicalYears + futureIndex * futureYears) / totalYears
-  );
+  if (totalYears <= 0) throw new Error("Total contribution years must be greater than 0");
+  return (historicalIndex * historicalYears + futureIndex * futureYears) / totalYears;
 }
 
-export function calculateBasicPension(
-  pensionBase,
-  averageIndex,
-  totalContributionYears,
-) {
+export function calculateBasicPension(pensionBase, averageIndex, totalContributionYears) {
   const indexedWage = pensionBase * averageIndex;
-  return (
-    ((pensionBase + indexedWage) / 2) *
-    totalContributionYears *
-    MODEL_CONFIG.basicPensionRate
-  );
+  return ((pensionBase + indexedWage) / 2) * totalContributionYears * MODEL_CONFIG.basicPensionRate;
 }
 
 export function calculatePersonalAccountPension(accountBalance, paymentMonths) {
-  if (paymentMonths <= 0)
-    throw new Error("paymentMonths must be greater than 0");
+  if (paymentMonths <= 0) throw new Error("paymentMonths must be greater than 0");
   return accountBalance / paymentMonths;
 }
 
@@ -1700,10 +1642,7 @@ git commit -m "feat: add pension formulas"
 在 `tests/unit/eligibility.test.js` 增加：
 
 ```js
-import {
-  checkEligibility,
-  calculatePaybackYears,
-} from "../../src/calculator/eligibility.js";
+import { checkEligibility, calculatePaybackYears } from "../../src/calculator/eligibility.js";
 
 describe("checkEligibility", () => {
   it("fails below the minimum years", () => {
@@ -1748,8 +1687,7 @@ export function checkEligibility(totalContributionYears, retirementYear) {
 }
 
 export function calculatePaybackYears(totalInvestment, monthlyPension) {
-  if (monthlyPension <= 0)
-    throw new Error("monthlyPension must be greater than 0");
+  if (monthlyPension <= 0) throw new Error("monthlyPension must be greater than 0");
   return totalInvestment / (monthlyPension * 12);
 }
 ```
@@ -1840,17 +1778,11 @@ describe("golden case", () => {
     expect(result.retirementYear).toBe(e.retirementYear);
     expect(result.futureYears).toBe(e.futureYears);
     expect(result.retirementPreviousYear).toBe(e.retirementPreviousYear);
-    expect(result.retirementPreviousPensionBase).toBeCloseTo(
-      e.pensionBase2050,
-      4,
-    );
+    expect(result.retirementPreviousPensionBase).toBeCloseTo(e.pensionBase2050, 4);
     expect(result.sumFutureWages).toBeCloseTo(e.sumWages, 4);
     expect(result.futureAccountIncrease).toBeCloseTo(e.futureAccount, 4);
     expect(result.retirementAccountBalance).toBeCloseTo(e.retirementBalance, 4);
-    expect(result.personalAccountPension).toBeCloseTo(
-      e.personalAccountPension,
-      4,
-    );
+    expect(result.personalAccountPension).toBeCloseTo(e.personalAccountPension, 4);
     expect(result.averageIndex).toBeCloseTo(e.averageIndex, 10);
     expect(result.indexedWage).toBeCloseTo(e.indexedWage, 4);
     expect(result.basicPension).toBeCloseTo(e.basicPension, 4);
@@ -1904,9 +1836,7 @@ export function calculateScenario(input) {
 
   const timeline = buildTimeline({ birthYear, retirementAge, currentYear });
   if (lifeExpectancy < retirementAge) {
-    throw new Error(
-      "lifeExpectancy must be greater than or equal to retirementAge",
-    );
+    throw new Error("lifeExpectancy must be greater than or equal to retirementAge");
   }
 
   const records = mergeWageData(wageData, overrides);
@@ -1919,41 +1849,24 @@ export function calculateScenario(input) {
   });
 
   const contributionYears = series.filter(
-    (row) =>
-      row.year >= timeline.startYear && row.year <= timeline.retirementYear,
+    (row) => row.year >= timeline.startYear && row.year <= timeline.retirementYear,
   );
-  if (
-    contributionYears.some(
-      (row) => row.contributionWage == null || row.pensionBase == null,
-    )
-  ) {
+  if (contributionYears.some((row) => row.contributionWage == null || row.pensionBase == null)) {
     throw new Error("Missing wage data");
   }
 
   const annualRows = contributionYears.map((row) => ({
     ...row,
-    annualCost: calculateAnnualContributionCost(
-      row.contributionWage,
-      coefficient,
-    ),
+    annualCost: calculateAnnualContributionCost(row.contributionWage, coefficient),
     annualAccountIncrease: calculateAnnualPersonalAccountIncrease(
       row.contributionWage,
       coefficient,
     ),
   }));
 
-  const futureContributionCost = annualRows.reduce(
-    (sum, row) => sum + row.annualCost,
-    0,
-  );
-  const futureAccountIncrease = annualRows.reduce(
-    (sum, row) => sum + row.annualAccountIncrease,
-    0,
-  );
-  const sumFutureWages = contributionYears.reduce(
-    (sum, row) => sum + row.contributionWage,
-    0,
-  );
+  const futureContributionCost = annualRows.reduce((sum, row) => sum + row.annualCost, 0);
+  const futureAccountIncrease = annualRows.reduce((sum, row) => sum + row.annualAccountIncrease, 0);
+  const sumFutureWages = contributionYears.reduce((sum, row) => sum + row.contributionWage, 0);
 
   const retirementAccountBalance = accountBalance + futureAccountIncrease;
   const paymentMonths = getPaymentMonths(retirementAge);
@@ -1969,9 +1882,7 @@ export function calculateScenario(input) {
     coefficient,
     timeline.futureYears,
   );
-  const retirementPreviousRow = series.find(
-    (row) => row.year === timeline.retirementPreviousYear,
-  );
+  const retirementPreviousRow = series.find((row) => row.year === timeline.retirementPreviousYear);
   if (!retirementPreviousRow || retirementPreviousRow.pensionBase == null) {
     throw new Error("Missing pension base for retirement previous year");
   }
@@ -1981,15 +1892,9 @@ export function calculateScenario(input) {
     averageIndex,
     totalContributionYears,
   );
-  const totalPension = calculateTotalPension(
-    basicPension,
-    personalAccountPension,
-  );
+  const totalPension = calculateTotalPension(basicPension, personalAccountPension);
 
-  const minimumYears = checkEligibility(
-    totalContributionYears,
-    timeline.retirementYear,
-  );
+  const minimumYears = checkEligibility(totalContributionYears, timeline.retirementYear);
   const totalInvestment = historicalContribution + futureContributionCost;
   const paybackYears = calculatePaybackYears(totalInvestment, totalPension);
   const payoutYears = Math.max(lifeExpectancy - retirementAge, 0);
@@ -2046,6 +1951,8 @@ git commit -m "ci: enable coverage thresholds"
 
 - Create: `src/calculator/validation.js`
 - Test: `tests/unit/validation.test.js`
+
+使用 zod 4.x；`safeParse` 和 `error.issues` 的用法与计划代码一致。
 
 - [ ] **Step 1: 写失败测试**
 
@@ -2104,14 +2011,8 @@ const schema = z.object({
   historicalIndex: z.number().min(0),
   accountBalance: z.number().min(0),
   historicalContribution: z.number().min(0).optional().default(0),
-  coefficient: z
-    .number()
-    .min(MODEL_CONFIG.coefficientMin)
-    .max(MODEL_CONFIG.coefficientMax),
-  growthRate: z
-    .number()
-    .min(MODEL_CONFIG.growthRateMin)
-    .max(MODEL_CONFIG.growthRateMax),
+  coefficient: z.number().min(MODEL_CONFIG.coefficientMin).max(MODEL_CONFIG.coefficientMax),
+  growthRate: z.number().min(MODEL_CONFIG.growthRateMin).max(MODEL_CONFIG.growthRateMax),
   currentYear: z.number().int(),
 });
 
@@ -2123,10 +2024,7 @@ export function validateInputs(input) {
       errors: parsed.error.issues.map((issue) => issue.message),
     };
   }
-  if (
-    parsed.data.retirementAge <=
-    parsed.data.currentYear - parsed.data.birthYear
-  ) {
+  if (parsed.data.retirementAge <= parsed.data.currentYear - parsed.data.birthYear) {
     return { ok: false, errors: ["退休年龄必须大于当前年龄"] };
   }
   if (parsed.data.lifeExpectancy < parsed.data.retirementAge) {
@@ -2161,12 +2059,7 @@ git commit -m "feat: add input validation"
 
 ```js
 import { describe, it, expect, beforeEach } from "vitest";
-import {
-  saveState,
-  loadState,
-  exportState,
-  importState,
-} from "../../src/data/storage.js";
+import { saveState, loadState, exportState, importState } from "../../src/data/storage.js";
 
 beforeEach(() => localStorage.clear());
 
@@ -2208,10 +2101,7 @@ const KEY = "pension-state";
 const SCHEMA_VERSION = 3;
 
 export function saveState(state) {
-  localStorage.setItem(
-    KEY,
-    JSON.stringify({ schemaVersion: SCHEMA_VERSION, ...state }),
-  );
+  localStorage.setItem(KEY, JSON.stringify({ schemaVersion: SCHEMA_VERSION, ...state }));
 }
 
 export function loadState() {
@@ -2250,8 +2140,7 @@ export function exportState(state) {
 
 export function importState(json) {
   const parsed = JSON.parse(json);
-  if (parsed.schemaVersion !== SCHEMA_VERSION)
-    throw new Error("不兼容的数据版本");
+  if (parsed.schemaVersion !== SCHEMA_VERSION) throw new Error("不兼容的数据版本");
   return parsed;
 }
 ```
