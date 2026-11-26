@@ -25,40 +25,47 @@ const wageOverrideSchema = z
     message: "缴费工资或计发基数至少填写一项正数",
   });
 
-const wageOverridesSchema = z
-  .array(wageOverrideSchema)
-  .superRefine((overrides, ctx) => {
-    const seen = new Set();
-    overrides.forEach((override, index) => {
-      if (seen.has(override.year)) {
-        ctx.addIssue({
-          code: "custom",
-          message: "覆盖记录的年份不能重复",
-          path: [index, "year"],
-        });
-      }
-      seen.add(override.year);
-    });
-  })
-  .default([]);
+const wageOverridesSchema = z.array(wageOverrideSchema).superRefine((overrides, ctx) => {
+  const seen = new Set();
+  overrides.forEach((override, index) => {
+    if (seen.has(override.year)) {
+      ctx.addIssue({
+        code: "custom",
+        message: "覆盖记录的年份不能重复",
+        path: [index, "year"],
+      });
+    }
+    seen.add(override.year);
+  });
+});
 
 /**
- * 完整状态 schema。
+ * 状态字段定义；不含默认值，供导入等必须显式提供全部字段的场景复用。
  *
  * 只保存用户输入、工资覆盖与增长率，绝不保存内置工资数据或测算结果。
  * inputs 允许部分输入，未知输入字段原样保留；顶层未知字段会被剥离。
  */
-const stateSchema = z.object({
+const baseStateShape = {
   schemaVersion: z.literal(SCHEMA_VERSION),
   savedAt: z.string().optional(),
-  inputs: z.record(z.string(), z.unknown()).default({}),
+  inputs: z.record(z.string(), z.unknown()),
   wageOverrides: wageOverridesSchema,
-  growthRate: z
-    .number()
-    .min(MODEL_CONFIG.growthRateMin)
-    .max(MODEL_CONFIG.growthRateMax)
-    .default(DEFAULT_GROWTH_RATE),
+  growthRate: z.number().min(MODEL_CONFIG.growthRateMin).max(MODEL_CONFIG.growthRateMax),
+};
+
+/**
+ * 读取与保存用的宽松 schema：缺失的 inputs、wageOverrides、growthRate
+ * 自动补默认值，兼容旧版本地存储。
+ */
+const loadStateSchema = z.object({
+  ...baseStateShape,
+  inputs: baseStateShape.inputs.default({}),
+  wageOverrides: baseStateShape.wageOverrides.default([]),
+  growthRate: baseStateShape.growthRate.default(DEFAULT_GROWTH_RATE),
 });
+
+/** 导入用的严格 schema：inputs、wageOverrides、growthRate 必须显式提供。 */
+const importStateSchema = z.object(baseStateShape);
 
 /**
  * @typedef {object} StoredState
@@ -97,7 +104,7 @@ export function saveState(state) {
     throw new Error("无法保存：状态必须是对象");
   }
 
-  const parsed = stateSchema.safeParse({
+  const parsed = loadStateSchema.safeParse({
     ...state,
     schemaVersion: SCHEMA_VERSION,
     savedAt: new Date().toISOString(),
@@ -134,7 +141,7 @@ export function loadState() {
     return defaultState();
   }
 
-  const result = stateSchema.safeParse(parsed);
+  const result = loadStateSchema.safeParse(parsed);
   if (!result.success) {
     return defaultState();
   }
@@ -170,6 +177,9 @@ export function exportState(state) {
 /**
  * 解析并校验导入的 JSON，返回规范化状态。
  *
+ * 导入要求显式提供 inputs、wageOverrides 与 growthRate；缺失字段视为无效数据，
+ * 避免导入残缺状态后被默认值静默覆盖。
+ *
  * @param {string} json 待导入 JSON 文本。
  * @returns {StoredState} 规范化后的状态。
  * @throws {Error} JSON 无效、版本不兼容或结构无效时抛出中文错误。
@@ -189,7 +199,7 @@ export function importState(json) {
     throw new Error(`导入失败：不兼容的数据版本（需要版本 ${SCHEMA_VERSION}）`);
   }
 
-  const result = stateSchema.safeParse(parsed);
+  const result = importStateSchema.safeParse(parsed);
   if (!result.success) {
     throw new Error(`导入失败：数据格式无效（${formatIssues(result.error)}）`);
   }

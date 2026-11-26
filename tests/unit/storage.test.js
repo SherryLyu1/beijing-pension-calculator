@@ -203,6 +203,35 @@ describe("exportState/importState", () => {
     expect(importState(json)).not.toHaveProperty("forecast");
   });
 
+  it("imports a full valid state", () => {
+    const json = JSON.stringify({
+      schemaVersion: 3,
+      inputs: { birthYear: 1991 },
+      wageOverrides: [],
+      growthRate: 0.03,
+    });
+
+    expect(importState(json)).toEqual({
+      schemaVersion: 3,
+      inputs: { birthYear: 1991 },
+      wageOverrides: [],
+      growthRate: 0.03,
+    });
+  });
+
+  it("rejects an import with no fields beyond schemaVersion", () => {
+    expect(() => importState('{"schemaVersion":3}')).toThrow(/数据格式无效/);
+  });
+
+  it.each([
+    ["inputs", { schemaVersion: 3, wageOverrides: [], growthRate: 0.02 }],
+    ["wageOverrides", { schemaVersion: 3, inputs: {}, growthRate: 0.02 }],
+    ["growthRate", { schemaVersion: 3, inputs: {}, wageOverrides: [] }],
+  ])("rejects an import missing %s", (field, state) => {
+    expect(() => importState(JSON.stringify(state))).toThrow(/数据格式无效/);
+    expect(() => importState(JSON.stringify(state))).toThrow(new RegExp(field));
+  });
+
   it("throws a Chinese error for invalid JSON", () => {
     expect(() => importState("{oops")).toThrow(/不是有效的 JSON/);
   });
@@ -238,10 +267,12 @@ describe("wage override validation", () => {
   it("rejects duplicate override years when importing", () => {
     const json = JSON.stringify({
       schemaVersion: 3,
+      inputs: {},
       wageOverrides: [
         { year: 2026, contributionWage: 10000 },
         { year: 2026, pensionBase: 11000 },
       ],
+      growthRate: 0.02,
     });
 
     expect(() => importState(json)).toThrow(/不能重复/);
