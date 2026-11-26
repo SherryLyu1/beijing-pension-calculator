@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { formatCurrency, formatNumber, formatPercent } from "../../src/utils/format.js";
+import { formatCurrency, formatNumber } from "../../src/utils/format.js";
 
 describe("formatCurrency", () => {
   it("formats yuan with two decimals and thousands separators", () => {
@@ -28,19 +28,5 @@ describe("formatNumber", () => {
     expect(formatNumber(null)).toBe("—");
     expect(formatNumber(Number.NaN, 2)).toBe("—");
     expect(formatNumber(Number.NEGATIVE_INFINITY)).toBe("—");
-  });
-});
-
-describe("formatPercent", () => {
-  it("converts a decimal ratio to a percentage", () => {
-    expect(formatPercent(0.6)).toBe("60.00%");
-    expect(formatPercent(0.6, 1)).toBe("60.0%");
-    expect(formatPercent(0.1234, 2)).toBe("12.34%");
-  });
-
-  it("returns a dash for missing or non-finite values", () => {
-    expect(formatPercent(null)).toBe("—");
-    expect(formatPercent(Number.NaN)).toBe("—");
-    expect(formatPercent(Number.POSITIVE_INFINITY)).toBe("—");
   });
 });

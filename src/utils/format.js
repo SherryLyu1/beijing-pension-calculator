@@ -67,17 +67,3 @@ export function formatNumber(value, digits = 2, { useGrouping = true } = {}) {
   }
   return getNumberFormatter(digits, useGrouping).format(value);
 }
-
-/**
- * 将小数比例格式化为百分比（如 0.6 → “60.00%”）。
- *
- * @param {number|null|undefined} value 小数比例（0.6 表示 60%）。
- * @param {number} [digits=2] 百分数小数位数。
- * @returns {string} 格式化百分比；null、undefined、NaN 或 Infinity 返回 “—”。
- */
-export function formatPercent(value, digits = 2) {
-  if (!isFormattable(value)) {
-    return "—";
-  }
-  return `${getNumberFormatter(digits).format(value * 100)}%`;
-}

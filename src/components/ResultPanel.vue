@@ -7,8 +7,9 @@ import { formatCurrency } from "../utils/format.js";
 
 const props = defineProps({
   result: { type: Object, default: null },
-  historicalContributionProvided: { type: Boolean, default: true },
-  dataInfo: { type: Object, required: true },
+  historicalContributionProvided: { type: Boolean, default: false },
+  dataInfo: { type: Object, default: () => ({}) },
+  calcError: { type: String, default: null },
 });
 
 /** 结果网格配置；值全部来自 scenario 结果，UI 不做二次计算。 */
@@ -53,7 +54,7 @@ const rows = computed(() => {
     },
     {
       key: "minimum-years",
-      label: "退休年份最低缴费年限",
+      label: "退休年份适用最低缴费年限",
       value: result.minimumYears,
       unit: "年",
       format: "number",
@@ -73,7 +74,8 @@ const rows = computed(() => {
       label: "本人指数化月平均缴费工资",
       value: result.indexedWage,
       unit: "元/月",
-      format: "currency",
+      format: "number",
+      precision: 2,
       testId: "result-indexed-wage",
     },
     {
@@ -81,7 +83,8 @@ const rows = computed(() => {
       label: "基础养老金",
       value: result.basicPension,
       unit: "元/月",
-      format: "currency",
+      format: "number",
+      precision: 2,
       testId: "basic-pension",
     },
     {
@@ -89,7 +92,8 @@ const rows = computed(() => {
       label: "个人账户养老金",
       value: result.personalAccountPension,
       unit: "元/月",
-      format: "currency",
+      format: "number",
+      precision: 2,
       testId: "personal-account-pension",
     },
     {
@@ -97,15 +101,17 @@ const rows = computed(() => {
       label: "未来累计缴费成本",
       value: result.futureContributionCost,
       unit: "元",
-      format: "currency",
+      format: "number",
+      precision: 2,
       testId: "future-cost",
     },
     {
       key: "total-investment",
-      label: "累计投入",
+      label: props.historicalContributionProvided ? "累计投入" : "累计投入（仅未来成本）",
       value: result.totalInvestment,
       unit: "元",
-      format: "currency",
+      format: "number",
+      precision: 2,
       testId: "total-investment",
     },
     {
@@ -128,7 +134,7 @@ const rows = computed(() => {
     {
       key: "payout-months",
       label: "退休后预计领取月数",
-      value: result.payoutYears * 12,
+      value: Number.isFinite(result.payoutYears) ? result.payoutYears * 12 : null,
       unit: "月",
       format: "integer",
       testId: "payout-months",
@@ -138,7 +144,8 @@ const rows = computed(() => {
       label: "静态领取总额",
       value: result.futurePensionStatic,
       unit: "元",
-      format: "currency",
+      format: "number",
+      precision: 2,
       testId: "static-pension",
     },
   ];
@@ -164,7 +171,7 @@ const rows = computed(() => {
       :total-contribution-years="result.totalContributionYears"
     />
 
-    <dl class="result-grid result-panel__grid">
+    <dl class="result-grid">
       <CalculatedResult
         v-for="row in rows"
         :key="row.key"
@@ -182,11 +189,11 @@ const rows = computed(() => {
       class="result-panel__note"
       data-testid="historical-cost-note"
     >
-      历史累计缴费金额未填写，回本年限只含未来成本（未含历史投入）。
+      历史累计缴费金额未填写，回本年限与累计投入只含未来成本（未含历史投入）。
     </p>
 
     <ModelCaveats :data-info="dataInfo" />
   </section>
 
-  <p v-else class="hint" data-testid="result-hint">填写完整参数后自动计算</p>
+  <p v-else-if="!calcError" class="hint" data-testid="result-hint">填写完整参数后自动计算</p>
 </template>

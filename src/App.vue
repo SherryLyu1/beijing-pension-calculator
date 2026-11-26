@@ -59,18 +59,23 @@ const bannerIssues = computed(() => {
 
   for (const issue of validation.value.issues) {
     const field = issue.path[0];
-    if (!(touched[field] || fieldValue(field) != null)) {
+    const hasField = field != null;
+    if (hasField && !(touched[field] || fieldValue(field) != null)) {
       continue;
     }
     // 同一字段只展示第一条错误：校验层把跨字段原因排在 schema 错误之前，
     // 因此保留的是更直接的提示（例如“退休年龄必须大于当前年龄”）。
-    const key = String(field);
+    // 根路径错误没有字段名，也必须展示，并单独分组。
+    const key = hasField ? String(field) : "root";
     if (seen.has(key)) {
       continue;
     }
     seen.add(key);
-    const label = FIELD_LABELS[field] ?? key;
-    items.push({ key, text: `${label}：${issue.message}` });
+    const label = hasField ? (FIELD_LABELS[field] ?? key) : "";
+    items.push({
+      key,
+      text: hasField ? `${label}：${issue.message}` : issue.message,
+    });
   }
 
   return items;
@@ -442,6 +447,7 @@ const derivedRows = computed(() => [
         :result="result"
         :historical-contribution-provided="historicalContributionProvided"
         :data-info="dataInfo"
+        :calc-error="calcError"
       />
     </div>
 

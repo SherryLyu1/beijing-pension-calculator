@@ -1,7 +1,18 @@
 <script setup>
-defineProps({
-  dataInfo: { type: Object, required: true },
+import { computed } from "vue";
+
+const props = defineProps({
+  dataInfo: { type: Object, default: () => ({}) },
 });
+
+/** dataInfo 可能为 null（外部直接调用或数据未加载），统一回退为空对象。 */
+const info = computed(() => props.dataInfo ?? {});
+
+const versionText = computed(() => info.value.version ?? "—");
+const cutoffText = computed(() =>
+  Number.isFinite(info.value.cutoff) ? `${info.value.cutoff} 年` : "—",
+);
+const lastVerifiedText = computed(() => info.value.lastVerified ?? "—");
 </script>
 
 <template>
@@ -9,14 +20,18 @@ defineProps({
     <h3 id="model-caveats-title" class="model-caveats__title">模型口径与限制</h3>
     <ul class="model-caveats__list">
       <li>
-        数据版本 {{ dataInfo.version }} · 数据截止 {{ dataInfo.cutoff }} 年 · 最后核验
-        {{ dataInfo.lastVerified }}。
+        数据版本 {{ versionText }} · 数据截止 {{ cutoffText }} · 最后核验
+        {{ lastVerifiedText }}。数据来源 S04、S05。
       </li>
-      <li>个人账户不计利息（V1.0 口径，依据 S01）；个人账户养老金按储存额除以计发月数计算。</li>
-      <li>退休年龄只支持整数，非整岁不按月折算（依据 S01）。</li>
-      <li>不计算过渡性养老金，不适用于有视同缴费年限的用户（依据 S02、S04）。</li>
-      <li>结果为静态名义值，不含退休后调整、通胀、年金/补贴（依据 S05）。</li>
-      <li>本工具不是官方核定系统，结果仅供参考。</li>
+      <li>
+        个人账户新增按缴费基数（缴费口径社平工资 × K）的 8% 计入，随 K 变化（依据 S01、S03）。
+      </li>
+      <li>V1.0 不计个人账户利息（记账利率来源 S09，V1.1 再启用）。</li>
+      <li>退休年龄只支持整数，计发月数按 S01 表取整。</li>
+      <li>不计算过渡性养老金，不适用于有视同缴费年限的用户（依据 S01）。</li>
+      <li>结果为静态名义值，不含退休后调整、通胀、年金/补贴。</li>
+      <li>本工具不是官方核定系统，结果仅供参考。政策可能调整，以官方发布为准。</li>
+      <li>政策来源见「来源与说明」页（S01–S09）。</li>
     </ul>
   </section>
 </template>
