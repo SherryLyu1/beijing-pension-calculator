@@ -26,6 +26,7 @@
   - `@vue/test-utils` 钉 `2.4.6`，避免 Node 22+ 传递依赖。
   - Vitest 显式排除 `tests/e2e/**`，E2E 只由 Playwright 收集。
   - Node 20 已 EOL；本机目前只有 20.20.2，先按 20 开发，V1.0 发布前升级到 Node 22 LTS（`.nvmrc`、CI、engines 同步）。
+  - 跨口径优先级：用户覆盖 > 内置 > 预测 > 近似；近似只在目标口径没有锚点时使用。规格 4.4/12.2 的「只覆盖缴费口径 → 近似」示例需要在 Task 8 前澄清。
 
 **执行方式：** 每个任务按「写失败测试 → 运行确认失败 → 写最小实现 → 运行确认通过 → commit」执行。任务按顺序做，不要跳。
 
@@ -1549,6 +1550,8 @@ describe("wageData", () => {
 });
 ```
 
+> 实际实现（commits `a56f2a5` + `3f4161d`）在参考代码上增加了：预置锚点按年份差复利（2025→2030 用 1.02^5）、`sourceType` 兜底、`WAGE_DATA` 冻结、merge/build 分支覆盖测试、数据测试加强。跨口径优先级见「先读这个」；以仓库代码为准。
+
 - [ ] **Step 4: 运行测试**
 
 Run: `npx vitest run tests/unit/wageForecast.test.js tests/unit/data.test.js`
@@ -1778,6 +1781,8 @@ git commit -m "feat: add eligibility and payback"
 
 - Create: `src/calculator/scenario.js`, `tests/fixtures/golden-case.json`
 - Test: `tests/unit/goldenCase.test.js`
+
+> 写场景/E2E 断言前，先同步规格 4.4/12.2 的近似描述：目标口径有锚点时 forecast 优先，无锚点才 approximate。
 
 - [ ] **Step 1: 写夹具和失败测试**
 
