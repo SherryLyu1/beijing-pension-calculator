@@ -136,11 +136,14 @@ describe("validateInputs", () => {
     expect(validateInputs({ ...valid, birthYear: 2011 }).ok).toBe(false);
   });
 
-  it("rejects birth year later than current year", () => {
+  it("rejects birth year later than current year with exactly one issue", () => {
     const result = validateInputs({ ...valid, birthYear: 2030, currentYear: 2026 });
     expect(result.ok).toBe(false);
-    expect(hasError(result, "出生年份不能晚于当前年份")).toBe(true);
-    expect(hasIssue(result, ["birthYear"], "出生年份不能晚于当前年份")).toBe(true);
+    expect(result.errors).toHaveLength(1);
+    expect(result.issues).toHaveLength(1);
+    expect(result.errors[0]).toContain("出生年份不能晚于当前年份");
+    expect(result.issues[0].path).toEqual(["birthYear"]);
+    expect(result.issues[0].message).toContain("出生年份不能晚于当前年份");
   });
 
   it("collects multiple cross-field errors", () => {

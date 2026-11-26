@@ -60,8 +60,7 @@ export function validateInputs(input) {
 
   if (birthYear > currentYear) {
     issues.push({ path: ["birthYear"], message: "出生年份不能晚于当前年份" });
-  }
-  if (currentAge < 16) {
+  } else if (currentAge < 16) {
     issues.push({ path: ["birthYear"], message: "当前年龄不能小于 16 岁" });
   }
   if (retirementAge <= currentAge) {
