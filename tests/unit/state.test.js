@@ -226,6 +226,22 @@ describe("createAppState", () => {
   });
 });
 
+describe("golden fixture mode", () => {
+  it("loads the 2026 fixture only via the dev query parameter", () => {
+    window.history.replaceState({}, "", "/?fixture=golden");
+    try {
+      const state = createAppState();
+      fillValid(state);
+
+      expect(state.currentYear).toBe(2026);
+      expect(state.dataInfo.cutoff).toBe(2026);
+      expect(state.result.value.totalPension).toBeCloseTo(7748.3873, 4);
+    } finally {
+      window.history.replaceState({}, "", "/");
+    }
+  });
+});
+
 describe("wage overrides", () => {
   it("adds a normalized override and persists it", async () => {
     const state = createAppState({ currentYear: 2026 });

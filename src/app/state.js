@@ -79,14 +79,49 @@ function isValidGrowthRate(value) {
 }
 
 /**
+ * 仅开发环境启用的黄金夹具模式。
+ *
+ * E2E 通过 `?fixture=golden` 加载与 `tests/fixtures/golden-case.json` 一致的
+ * 2026 年工资数据，避免把测试夹具打进生产逻辑；生产构建中 `import.meta.env.DEV`
+ * 为 false，整个分支会被移除。
+ *
+ * @returns {{ currentYear: number, wageData: object[] }|null} 夹具；未启用时返回 null。
+ */
+function readGoldenFixture() {
+  if (!import.meta.env.DEV || typeof window === "undefined") {
+    return null;
+  }
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("fixture") !== "golden") {
+    return null;
+  }
+  return {
+    currentYear: 2026,
+    wageData: [
+      {
+        year: 2026,
+        contributionWage: 12000,
+        pensionBase: 12000,
+        source: "测试夹具（非官方）",
+        sourceUrl: "",
+        updatedAt: "2026-11-26",
+      },
+    ],
+  };
+}
+
+/**
  * 创建页面状态。每次调用都会读取一次本地存储并新建全部响应式数据，
  * 因此测试可以在挂载前伪造系统时间。
  *
  * @param {object} [options]
- * @param {number} [options.currentYear] 当前测算年份，默认取系统年份。
+ * @param {number} [options.currentYear] 当前测算年份，默认取系统年份或夹具年份。
  * @returns {object} App 需要的状态、派生值与操作函数。
  */
-export function createAppState({ currentYear = new Date().getFullYear() } = {}) {
+export function createAppState({ currentYear: requestedYear } = {}) {
+  const fixture = readGoldenFixture();
+  const currentYear = requestedYear ?? fixture?.currentYear ?? new Date().getFullYear();
+  const activeWageData = fixture?.wageData ?? WAGE_DATA;
   const saved = loadState();
   const initialGrowthRate = isValidGrowthRate(saved.growthRate)
     ? saved.growthRate
@@ -116,7 +151,7 @@ export function createAppState({ currentYear = new Date().getFullYear() } = {}) 
 
   const dataInfo = {
     version: WAGE_DATA_VERSION,
-    cutoff: WAGE_DATA.reduce((max, record) => Math.max(max, record.year), 0),
+    cutoff: activeWageData.reduce((max, record) => Math.max(max, record.year), 0),
     lastVerified: WAGE_DATA_LAST_VERIFIED,
   };
 
@@ -225,7 +260,7 @@ export function createAppState({ currentYear = new Date().getFullYear() } = {}) 
       const result = calculateScenario({
         ...validation.value.value,
         currentYear,
-        wageData: WAGE_DATA,
+        wageData: activeWageData,
         overrides: wageOverrides.value,
         fallbackEnabled: true,
       });
@@ -359,6 +394,7 @@ export function createAppState({ currentYear = new Date().getFullYear() } = {}) 
     overrideError,
     calcError,
     dataInfo,
+    wageData: activeWageData,
     validation,
     validationWarnings,
     errorsByPath,

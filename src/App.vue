@@ -9,7 +9,6 @@ import SourcesPage from "./components/SourcesPage.vue";
 import FormulaNotes from "./components/FormulaNotes.vue";
 import AnnualDetailTable from "./components/AnnualDetailTable.vue";
 import { MODEL_CONFIG } from "./config/modelConfig.js";
-import { WAGE_DATA } from "./data/wageData.js";
 
 const {
   currentYear,
@@ -22,6 +21,7 @@ const {
   overrideError,
   calcError,
   dataInfo,
+  wageData,
   validation,
   validationWarnings,
   fieldError,
@@ -530,7 +530,7 @@ const derivedRows = computed(() => [
     >
       <DataAssumptionsPage
         :data-info="dataInfo"
-        :wage-data="WAGE_DATA"
+        :wage-data="wageData"
         :overrides="wageOverrides"
         :current-year="currentYear"
         :error="overrideError"
