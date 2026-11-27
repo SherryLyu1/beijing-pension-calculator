@@ -13,6 +13,16 @@ const dataInfo = computed(() => ({
 const querySources = computed(() =>
   ["S06", "S07"].map((id) => getPolicySource(id)).filter(Boolean),
 );
+
+/**
+ * 合并文号与日期；两者缺失时只显示一个破折号。
+ *
+ * @param {{ documentNumber: string, date: string }} source 来源记录。
+ * @returns {string} 展示文本。
+ */
+function sourceMeta(source) {
+  return [source.documentNumber, source.date].filter((value) => value && value !== "—").join(" · ");
+}
 </script>
 
 <template>
@@ -63,7 +73,7 @@ const querySources = computed(() =>
             </div>
             <div>
               <dt>文号 / 日期</dt>
-              <dd>{{ source.documentNumber }} · {{ source.date }}</dd>
+              <dd>{{ sourceMeta(source) || "—" }}</dd>
             </div>
             <div>
               <dt>用途</dt>

@@ -15,9 +15,13 @@ describe("SourcesPage", () => {
     expect(cards).toHaveLength(9);
     for (const source of POLICY_SOURCES) {
       const card = wrapper.get(`[data-testid="source-${source.id}"]`);
+      const expectedMeta =
+        [source.documentNumber, source.date]
+          .filter((value) => value && value !== "—")
+          .join(" · ") || "—";
       expect(card.text()).toContain(source.title);
       expect(card.text()).toContain(source.issuer);
-      expect(card.text()).toContain(source.documentNumber);
+      expect(card.text()).toContain(expectedMeta);
       expect(card.text()).toContain(source.lastVerified);
     }
   });
