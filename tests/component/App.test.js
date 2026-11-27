@@ -77,6 +77,17 @@ describe("App", () => {
     expect(wrapper.find('[data-testid="validation-banner"]').exists()).toBe(false);
   });
 
+  it("switches to employee inputs and hides K", async () => {
+    const wrapper = mount(App);
+    await wrapper.get('[data-testid="scheme-employee"]').setValue(true);
+    await nextTick();
+
+    expect(wrapper.find("#current-monthly-wage").exists()).toBe(true);
+    expect(wrapper.find("#wage-growth-rate").exists()).toBe(true);
+    expect(wrapper.find("#coefficient").exists()).toBe(false);
+    expect(wrapper.text()).toContain("个人 8% + 单位 16%");
+  });
+
   it("explains that historical contribution only affects cost and payback", () => {
     const wrapper = mount(App);
 

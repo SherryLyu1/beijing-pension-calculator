@@ -8,7 +8,9 @@ import DataAssumptionsPage from "./components/DataAssumptionsPage.vue";
 import SourcesPage from "./components/SourcesPage.vue";
 import FormulaNotes from "./components/FormulaNotes.vue";
 import AnnualDetailTable from "./components/AnnualDetailTable.vue";
+import SchemeSelector from "./components/SchemeSelector.vue";
 import { MODEL_CONFIG } from "./config/modelConfig.js";
+import { getSchemeConfig } from "./config/schemeConfig.js";
 
 const {
   currentYear,
@@ -33,11 +35,15 @@ const {
   result,
   reset,
   clearInputs,
+  setScheme,
   addWageOverride,
   removeWageOverride,
 } = createAppState();
 
 const FIELD_LABELS = {
+  scheme: "参保类型",
+  currentMonthlyWage: "当前月工资",
+  wageGrowthRate: "个人工资年增长率",
   birthYear: "出生年份",
   retirementAge: "退休年龄",
   lifeExpectancy: "预期寿命",
@@ -96,11 +102,15 @@ const showValidationWarnings = computed(
   () => validation.value.ok && validationWarnings.value.length > 0,
 );
 
-const fixedRates = computed(() => ({
-  contribution: Math.round(MODEL_CONFIG.flexibleEmploymentContributionRate * 100),
-  personalAccount: Math.round(MODEL_CONFIG.personalAccountAllocationRate * 100),
-  basicPension: Math.round(MODEL_CONFIG.basicPensionRate * 100),
-}));
+const fixedRates = computed(() => {
+  const config = getSchemeConfig(inputs.scheme);
+  return {
+    personal: Math.round(config.personalContributionRate * 100),
+    employer: Math.round(config.employerContributionRate * 100),
+    account: Math.round(config.accountAllocationRate * 100),
+    basic: Math.round(MODEL_CONFIG.basicPensionRate * 100),
+  };
+});
 
 /**
  * 点击任意「依据 Sxx」引用时切到来源页，并聚焦/滚动到对应来源。
@@ -307,6 +317,8 @@ const derivedRows = computed(() => [
         测算失败：{{ calcError }}
       </div>
 
+      <SchemeSelector :model-value="inputs.scheme" @update:model-value="setScheme" />
+
       <section class="card">
         <h2 class="card__title">A 基本信息</h2>
         <div class="form-grid">
@@ -413,7 +425,11 @@ const derivedRows = computed(() => [
             :model-value="inputs.historicalContribution"
             unit="元"
             tag="可选"
-            description="只用于累计投入和回本年限，不影响养老金金额；留空按 0 计算。"
+            :description="
+              inputs.scheme === 'employee'
+                ? '历史个人累计缴费金额，只用于个人累计投入和回本年限，不影响养老金；留空按 0 计算。'
+                : '只用于累计投入和回本年限，不影响养老金金额；留空按 0 计算。'
+            "
             :error="inputError('historicalContribution')"
             :min="0"
             :step="0.01"
@@ -426,6 +442,7 @@ const derivedRows = computed(() => [
         <h2 class="card__title">C 未来缴费策略</h2>
         <div class="form-grid">
           <InputField
+            v-if="inputs.scheme === 'flexible'"
             id="coefficient"
             label="未来缴费指数 K"
             :model-value="inputs.coefficient"
@@ -439,9 +456,37 @@ const derivedRows = computed(() => [
             description="最低 60%，最高 300%。"
             @update:model-value="(value) => updateInput('coefficient', value)"
           />
+          <template v-else>
+            <InputField
+              id="current-monthly-wage"
+              label="当前月工资"
+              :model-value="inputs.currentMonthlyWage"
+              unit="元/月"
+              :error="inputError('currentMonthlyWage')"
+              required
+              :min="0.01"
+              :step="0.01"
+              description="按当年社平工资的 60%–300% 封顶后作为缴费基数。"
+              @update:model-value="(value) => updateInput('currentMonthlyWage', value)"
+            />
+            <InputField
+              id="wage-growth-rate"
+              label="个人工资年增长率"
+              :model-value="inputs.wageGrowthRate"
+              :display-scale="100"
+              unit="%"
+              :error="inputError('wageGrowthRate')"
+              required
+              :min="0"
+              :max="20"
+              :step="0.1"
+              description="用于预测未来个人工资和缴费基数。"
+              @update:model-value="(value) => updateInput('wageGrowthRate', value)"
+            />
+          </template>
           <InputField
             id="growth-rate"
-            label="工资年增长率 g"
+            :label="inputs.scheme === 'employee' ? '社平工资年增长率 g' : '工资年增长率 g'"
             :model-value="growthRate"
             :display-scale="100"
             unit="%"
@@ -450,32 +495,44 @@ const derivedRows = computed(() => [
             :min="0"
             :max="20"
             :step="0.1"
-            description="用于预测未来缴费工资与计发基数。"
+            :description="
+              inputs.scheme === 'employee'
+                ? '用于预测未来社平工资和计发基数。'
+                : '用于预测未来缴费工资与计发基数。'
+            "
             @update:model-value="updateGrowthRate"
           />
         </div>
 
         <div class="fixed-grid" data-testid="fixed-parameters">
           <FixedParameter
-            label="灵活就业缴费比例"
-            :value="fixedRates.contribution"
+            :label="inputs.scheme === 'employee' ? '个人缴费比例' : '灵活就业缴费比例'"
+            :value="fixedRates.personal"
             unit="%"
             source-id="S01"
-            :description="`按缴费基数的 ${fixedRates.contribution}% 缴纳。`"
+            :description="`按缴费基数的 ${fixedRates.personal}% 缴纳。`"
+          />
+          <FixedParameter
+            v-if="inputs.scheme === 'employee'"
+            label="单位缴费比例"
+            :value="fixedRates.employer"
+            unit="%"
+            source-id="S03"
+            :description="`单位按缴费基数的 ${fixedRates.employer}% 缴纳，不进入个人账户。`"
           />
           <FixedParameter
             label="个人账户划入比例"
-            :value="fixedRates.personalAccount"
+            :value="fixedRates.account"
             unit="%"
             source-id="S01"
-            :description="`缴费基数的 ${fixedRates.personalAccount}% 计入个人账户。`"
+            :description="`缴费基数的 ${fixedRates.account}% 计入个人账户。`"
           />
           <FixedParameter
             label="基础养老金计发比例"
-            :value="fixedRates.basicPension"
+            :value="fixedRates.basic"
             unit="%"
             source-id="S01"
-            :description="`每满 1 年缴费按 ${fixedRates.basicPension}% 计发。`"
+            :description="`每满 1 年缴费按 ${fixedRates.basic}% 计发。`"
           />
           <FixedParameter
             label="个人账户记账利率"
