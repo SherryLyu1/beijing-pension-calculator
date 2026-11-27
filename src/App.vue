@@ -421,7 +421,7 @@ const derivedRows = computed(() => [
           />
           <InputField
             id="historical-contribution"
-            label="历史累计缴费金额"
+            :label="inputs.scheme === 'employee' ? '历史个人累计缴费金额' : '历史累计缴费金额'"
             :model-value="inputs.historicalContribution"
             unit="元"
             tag="可选"
