@@ -1,0 +1,51 @@
+name: Data Freshness
+
+on:
+  schedule:
+    - cron: "0 2 1 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: node scripts/check-data-freshness.mjs
+      - name: Open or update issue on stale data
+        if: failure()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const title = "内置工资数据可能过期";
+            const body = [
+              "内置数据截止年份已落后当前年份 2 年以上。",
+              "请按 `docs/DATA_UPDATE.md` 更新 `src/data/wageData.js`，并更新数据版本与最后核验日期。",
+            ].join("\n");
+            const { owner, repo } = context.repo;
+            const issues = await github.rest.issues.listForRepo({
+              owner,
+              repo,
+              state: "open",
+              per_page: 100,
+            });
+            const existing = issues.data.find((issue) => issue.title === title);
+            if (existing) {
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number: existing.number,
+                body,
+              });
+            } else {
+              await github.rest.issues.create({ owner, repo, title, body });
+            }

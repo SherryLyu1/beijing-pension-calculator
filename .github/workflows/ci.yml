@@ -84,8 +84,8 @@ jobs:
       - run: npm ci
       - run: npm run test:data
 
-  # e2e job 在 Task 17 后加入（tests/e2e/*.spec.js 完成）
-  # 新增 e2e 后，同步更新 ci.needs 和下方断言
+  # E2E 暂缓（2026-11-27 决定先用真实浏览器冒烟检查）；恢复时再加入 e2e job，
+  # 并同步更新 ci.needs 和下方断言。
   ci:
     name: CI Success
     if: always()
