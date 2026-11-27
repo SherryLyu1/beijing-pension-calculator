@@ -38,6 +38,7 @@ describe("createAppState", () => {
     const state = createAppState({ currentYear: 2026 });
 
     expect(state.inputs).toEqual({
+      scheme: "flexible",
       birthYear: null,
       startContributionYear: null,
       retirementAge: null,
@@ -47,6 +48,8 @@ describe("createAppState", () => {
       accountBalance: null,
       historicalContribution: null,
       coefficient: 0.6,
+      currentMonthlyWage: null,
+      wageGrowthRate: 0.02,
     });
     expect(state.growthRate.value).toBe(0.02);
     expect(state.wageOverrides.value).toEqual([]);
@@ -70,6 +73,33 @@ describe("createAppState", () => {
     expect(state.validationWarnings.value).toHaveLength(1);
     expect(state.validationWarnings.value[0].message).toContain("超过开始缴费年份至今");
     expect(state.result.value).not.toBeNull();
+  });
+
+  it("switches scheme without clearing common inputs", () => {
+    const state = createAppState({ currentYear: 2026 });
+    fillValid(state);
+
+    expect(state.inputs.scheme).toBe("flexible");
+    state.setScheme("employee");
+
+    expect(state.inputs.scheme).toBe("employee");
+    expect(state.inputs.birthYear).toBe(1991);
+    expect(state.result.value).toBeNull();
+
+    state.inputs.currentMonthlyWage = 12000;
+    state.inputs.wageGrowthRate = 0.02;
+    expect(state.result.value.totalPension).toBeGreaterThan(0);
+    expect(state.result.value.futureEmployerCost).toBeGreaterThan(0);
+  });
+
+  it("persists scheme and restores it", async () => {
+    const state = createAppState({ currentYear: 2026 });
+    state.setScheme("employee");
+    await nextTick();
+
+    expect(readStoredState().inputs.scheme).toBe("employee");
+    const reloaded = createAppState({ currentYear: 2026 });
+    expect(reloaded.inputs.scheme).toBe("employee");
   });
 
   it("gates field errors on touched", () => {

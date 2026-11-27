@@ -21,6 +21,7 @@ const DEFAULT_GROWTH_RATE = 0.02;
  */
 function defaultInputs() {
   return {
+    scheme: "flexible",
     birthYear: null,
     startContributionYear: null,
     retirementAge: null,
@@ -30,6 +31,8 @@ function defaultInputs() {
     accountBalance: null,
     historicalContribution: null,
     coefficient: DEFAULT_COEFFICIENT,
+    currentMonthlyWage: null,
+    wageGrowthRate: DEFAULT_GROWTH_RATE,
   };
 }
 
@@ -203,6 +206,17 @@ export function createAppState({ currentYear: requestedYear } = {}) {
    */
   function markTouched(field) {
     touched[field] = true;
+  }
+
+  /**
+   * 切换参保类型；保留共同输入，不清空另一模式已填的专属字段。
+   *
+   * @param {string} value flexible 或 employee。
+   * @returns {void}
+   */
+  function setScheme(value) {
+    inputs.scheme = value === "employee" ? "employee" : "flexible";
+    markTouched("scheme");
   }
 
   /**
@@ -408,6 +422,7 @@ export function createAppState({ currentYear: requestedYear } = {}) {
     result,
     reset,
     clearInputs,
+    setScheme,
     addWageOverride,
     removeWageOverride,
   };
