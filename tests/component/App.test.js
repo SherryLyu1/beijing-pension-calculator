@@ -135,6 +135,18 @@ describe("App", () => {
     expect(wrapper.findAll('[data-testid^="source-S"]')).toHaveLength(9);
   });
 
+  it("opens the sources tab from the footer entry", async () => {
+    const wrapper = mount(App);
+    const link = wrapper.get(".app-footer a[data-source-link]");
+
+    await link.trigger("click");
+    await nextTick();
+    await nextTick();
+
+    expect(wrapper.get('[data-testid="tab-sources"]').attributes("aria-selected")).toBe("true");
+    expect(wrapper.get("#panel-sources").attributes("style") ?? "").not.toContain("display: none");
+  });
+
   it("opens the sources tab when a citation is clicked", async () => {
     const wrapper = mount(App);
     const citation = wrapper.get('[data-testid="fixed-parameters"] a[data-source-link]');

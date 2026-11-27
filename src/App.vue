@@ -544,6 +544,9 @@ const derivedRows = computed(() => [
 
     <footer class="app-footer">
       <p>本工具仅用于个人估算，结果不构成任何待遇承诺。所有输入与覆盖仅保存在本机浏览器。</p>
+      <p>
+        <a href="#source-S01" data-source-link class="source-citation">数据与政策来源</a>
+      </p>
     </footer>
   </main>
 </template>

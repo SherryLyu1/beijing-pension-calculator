@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from "vue";
-import { POLICY_SOURCES } from "../config/policySources.js";
+import { POLICY_SOURCES, getPolicySource } from "../config/policySources.js";
 import { WAGE_DATA, WAGE_DATA_LAST_VERIFIED, WAGE_DATA_VERSION } from "../data/wageData.js";
 
 const dataInfo = computed(() => ({
@@ -8,6 +8,11 @@ const dataInfo = computed(() => ({
   cutoff: WAGE_DATA.reduce((max, record) => Math.max(max, record.year), 0),
   lastVerified: WAGE_DATA_LAST_VERIFIED,
 }));
+
+/** 官方查询入口同样从 policySources 读取，避免在组件里硬编码 URL。 */
+const querySources = computed(() =>
+  ["S06", "S07"].map((id) => getPolicySource(id)).filter(Boolean),
+);
 </script>
 
 <template>
@@ -79,17 +84,9 @@ const dataInfo = computed(() => ({
     <section class="card">
       <h2 class="card__title">官方查询入口</h2>
       <ul class="source-links">
-        <li>
-          <a href="https://si.12333.gov.cn" target="_blank" rel="noopener noreferrer">
-            国家社会保险公共服务平台
-          </a>
-          ：查询个人权益记录单、缴费年限与个人账户。
-        </li>
-        <li>
-          <a href="https://rsj.beijing.gov.cn" target="_blank" rel="noopener noreferrer">
-            北京市人力资源和社会保障局
-          </a>
-          ：北京地方政策、计发基数与缴费基数通告。
+        <li v-for="source in querySources" :key="source.id">
+          <a :href="source.url" target="_blank" rel="noopener noreferrer">{{ source.title }}</a>
+          ：{{ source.purpose }}。
         </li>
         <li>北京人社 APP / 12333 服务热线，或北京市各社保经办机构。</li>
       </ul>

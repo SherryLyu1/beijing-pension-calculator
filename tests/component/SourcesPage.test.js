@@ -4,7 +4,7 @@ import SourcesPage from "../../src/components/SourcesPage.vue";
 import SourceCitation from "../../src/components/SourceCitation.vue";
 import FixedParameter from "../../src/components/FixedParameter.vue";
 import FormulaNotes from "../../src/components/FormulaNotes.vue";
-import { POLICY_SOURCES } from "../../src/config/policySources.js";
+import { POLICY_SOURCES, getPolicySource } from "../../src/config/policySources.js";
 import { WAGE_DATA_VERSION } from "../../src/data/wageData.js";
 
 describe("SourcesPage", () => {
@@ -32,6 +32,16 @@ describe("SourcesPage", () => {
       expect(link.attributes("target")).toBe("_blank");
       expect(link.attributes("rel")).toBe("noopener noreferrer");
     }
+  });
+
+  it("uses policySources URLs for the official query entries", () => {
+    const wrapper = mount(SourcesPage);
+    const links = wrapper.findAll(".source-links a");
+
+    expect(links.map((link) => link.attributes("href"))).toEqual([
+      getPolicySource("S06").url,
+      getPolicySource("S07").url,
+    ]);
   });
 
   it("shows the prominent policy disclaimer and data version", () => {
