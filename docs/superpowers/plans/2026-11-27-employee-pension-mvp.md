@@ -8,6 +8,8 @@
 
 **Tech Stack:** Vue 3、JavaScript、Vitest、Vue Test Utils、zod 4、Vite。
 
+> **执行状态（2026-11-27）：已完成。** Commits：`22727a4`（scheme/基数）、`dcde394`（场景）、`195cab2`（校验）、`561fd60`（状态）、`ec15674`（UI）、`6ab7057`（结果）、`ed12f9c`（年度/公式）、`cc48e3d`（文档）。384 个测试通过，核心模块覆盖率 100%；Chrome 生产单文件实测职工模式 10,310.13 元/月（生产 2025 数据），夹具职工用例 10,182.55 元/月。
+
 ---
 
 ## 0. 范围与假设
@@ -159,6 +161,7 @@ describe("calculateContributionBase", () => {
     const result = calculateContributionBase({
       ...baseInput,
       scheme: "employee",
+      contributionWage: 12240,
       year: 2027,
     });
     expect(result.index).toBeCloseTo(1, 10);
@@ -169,6 +172,7 @@ describe("calculateContributionBase", () => {
     const result = calculateContributionBase({
       ...baseInput,
       scheme: "employee",
+      contributionWage: 12240,
       currentMonthlyWage: 5000,
       year: 2027,
     });
@@ -181,6 +185,7 @@ describe("calculateContributionBase", () => {
     const result = calculateContributionBase({
       ...baseInput,
       scheme: "employee",
+      contributionWage: 12240,
       currentMonthlyWage: 50000,
       year: 2027,
     });
@@ -1067,8 +1072,8 @@ it("shows employee personal and employer costs per year", () => {
 ```js
 it("shows employee contribution rates", () => {
   const wrapper = mount(FormulaNotes, { props: { scheme: "employee" } });
-  expect(wrapper.text()).toContain("个人缴费 8%");
-  expect(wrapper.text()).toContain("单位缴费 16%");
+  expect(wrapper.text()).toContain("个人缴费 = 缴费基数 × 8%");
+  expect(wrapper.text()).toContain("单位缴费 = 缴费基数 × 16%");
 });
 ```
 
