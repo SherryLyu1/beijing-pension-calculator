@@ -3,8 +3,10 @@ import { mount } from "@vue/test-utils";
 import AnnualDetailTable from "../../src/components/AnnualDetailTable.vue";
 import { calculateScenario } from "../../src/calculator/scenario.js";
 import goldenCase from "../fixtures/golden-case.json";
+import employeeCase from "../fixtures/employee-golden-case.json";
 
 const goldenResult = calculateScenario(goldenCase);
+const employeeResult = calculateScenario(employeeCase);
 const k100Result = calculateScenario({ ...goldenCase, coefficient: 1 });
 
 function mountTable(props = {}) {
@@ -12,6 +14,7 @@ function mountTable(props = {}) {
     props: {
       rows: goldenResult.annualRows,
       coefficient: goldenCase.coefficient,
+      scheme: "flexible",
       ...props,
     },
   });
@@ -67,6 +70,20 @@ describe("AnnualDetailTable", () => {
     expect(secondCumulativeCost).toBeCloseTo(firstCost + secondCost, 2);
     expect(secondCumulativeCost).toBeGreaterThan(firstCumulativeCost);
     expect(secondCumulativeAccount).toBeGreaterThan(firstCumulativeAccount);
+  });
+
+  it("shows employee personal and employer costs per year", () => {
+    const wrapper = mountTable({
+      rows: employeeResult.annualRows,
+      coefficient: null,
+      scheme: "employee",
+    });
+    const row = wrapper.get('[data-testid="annual-row-2027"]');
+
+    expect(row.text()).toContain("100.00%");
+    expect(row.text()).toContain("11,750.40");
+    expect(row.text()).toContain("23,500.80");
+    expect(wrapper.get('[data-testid="annual-card-2027"]').text()).toContain("23,500.80");
   });
 
   it("shows user override text instead of a built-in source", () => {

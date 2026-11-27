@@ -1,5 +1,9 @@
 <script setup>
 import SourceCitation from "./SourceCitation.vue";
+
+defineProps({
+  scheme: { type: String, default: "flexible" },
+});
 </script>
 
 <template>
@@ -22,7 +26,11 @@ import SourceCitation from "./SourceCitation.vue";
       </div>
       <div class="formula-item">
         <dt>个人账户新增</dt>
-        <dd>
+        <dd v-if="scheme === 'employee'">
+          缴费基数（封顶后的本人工资）× 8%
+          <SourceCitation source-id="S01" />
+        </dd>
+        <dd v-else>
           缴费基数（缴费口径社平工资 × K）× 8%
           <SourceCitation source-id="S01" />
           <SourceCitation source-id="S03" />
@@ -30,7 +38,12 @@ import SourceCitation from "./SourceCitation.vue";
       </div>
       <div class="formula-item">
         <dt>未来缴费成本</dt>
-        <dd>
+        <dd v-if="scheme === 'employee'">
+          个人缴费 = 缴费基数 × 8%
+          <SourceCitation source-id="S01" />；单位缴费 = 缴费基数 × 16%
+          <SourceCitation source-id="S03" />
+        </dd>
+        <dd v-else>
           缴费基数 × 20%
           <SourceCitation source-id="S01" />
         </dd>

@@ -574,9 +574,10 @@ const derivedRows = computed(() => [
         v-if="result"
         :rows="result.annualRows"
         :coefficient="inputs.coefficient"
+        :scheme="inputs.scheme"
       />
 
-      <FormulaNotes />
+      <FormulaNotes :scheme="inputs.scheme" />
     </div>
 
     <section

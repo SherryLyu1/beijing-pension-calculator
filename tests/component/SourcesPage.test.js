@@ -107,4 +107,11 @@ describe("FormulaNotes", () => {
     expect(wrapper.text()).toContain("最低缴费年限");
     expect(wrapper.findAll("a[data-source-link]").length).toBeGreaterThanOrEqual(6);
   });
+
+  it("shows employee contribution rates", () => {
+    const wrapper = mount(FormulaNotes, { props: { scheme: "employee" } });
+
+    expect(wrapper.text()).toContain("个人缴费 = 缴费基数 × 8%");
+    expect(wrapper.text()).toContain("单位缴费 = 缴费基数 × 16%");
+  });
 });

@@ -6,6 +6,7 @@ import { formatNumber } from "../utils/format.js";
 const props = defineProps({
   rows: { type: Array, default: () => [] },
   coefficient: { type: Number, default: null },
+  scheme: { type: String, default: "flexible" },
 });
 
 /**
@@ -16,19 +17,28 @@ const props = defineProps({
  */
 const displayRows = computed(() => {
   let cumulativeCost = 0;
+  let cumulativeEmployer = 0;
   let cumulativeAccount = 0;
   return props.rows.map((row) => {
     const contributionBase =
-      Number.isFinite(props.coefficient) && Number.isFinite(row.contributionWage)
+      row.contributionBase ??
+      (Number.isFinite(props.coefficient) && Number.isFinite(row.contributionWage)
         ? row.contributionWage * props.coefficient
-        : null;
+        : null);
     cumulativeCost += row.annualCost ?? 0;
+    cumulativeEmployer += row.employerCost ?? 0;
     cumulativeAccount += row.annualAccountIncrease ?? 0;
+    const indexText =
+      props.scheme === "employee"
+        ? `${formatNumber((row.contributionIndex ?? 0) * 100, 2)}%`
+        : coefficientText.value;
     return {
       ...row,
       contributionBase,
       cumulativeCost,
+      cumulativeEmployer,
       cumulativeAccount,
+      indexText,
       sourceText:
         row.sourceType === "override"
           ? row.remark
@@ -61,12 +71,18 @@ const coefficientText = computed(() =>
             <th scope="col">缴费口径（元/月）</th>
             <th scope="col">计发基数（元/月）</th>
             <th scope="col">数据来源</th>
-            <th scope="col">K</th>
+            <th scope="col">{{ scheme === "employee" ? "缴费指数" : "K" }}</th>
             <th scope="col">缴费基数（元/月）</th>
-            <th scope="col">年缴费成本（元）</th>
+            <th scope="col">
+              {{ scheme === "employee" ? "个人年缴费（元）" : "年缴费成本（元）" }}
+            </th>
+            <th v-if="scheme === 'employee'" scope="col">单位年缴费（元）</th>
             <th scope="col">账户新增基数（元/月）</th>
             <th scope="col">账户年新增（元）</th>
-            <th scope="col">累计成本（元）</th>
+            <th scope="col">
+              {{ scheme === "employee" ? "累计个人缴费（元）" : "累计成本（元）" }}
+            </th>
+            <th v-if="scheme === 'employee'" scope="col">累计单位缴费（元）</th>
             <th scope="col">累计账户新增（元）</th>
             <th scope="col">来源说明</th>
           </tr>
@@ -88,14 +104,20 @@ const coefficientText = computed(() =>
                 </span>
               </div>
             </td>
-            <td>{{ coefficientText }}</td>
+            <td>{{ row.indexText }}</td>
             <td class="annual-table__number">{{ formatNumber(row.contributionBase, 2) }}</td>
             <td class="annual-table__number">{{ formatNumber(row.annualCost, 2) }}</td>
+            <td v-if="scheme === 'employee'" class="annual-table__number">
+              {{ formatNumber(row.employerCost, 2) }}
+            </td>
             <td class="annual-table__number">{{ formatNumber(row.contributionBase, 2) }}</td>
             <td class="annual-table__number">
               {{ formatNumber(row.annualAccountIncrease, 2) }}
             </td>
             <td class="annual-table__number">{{ formatNumber(row.cumulativeCost, 2) }}</td>
+            <td v-if="scheme === 'employee'" class="annual-table__number">
+              {{ formatNumber(row.cumulativeEmployer, 2) }}
+            </td>
             <td class="annual-table__number">{{ formatNumber(row.cumulativeAccount, 2) }}</td>
             <td class="annual-table__source">{{ row.sourceText }}</td>
           </tr>
@@ -131,20 +153,28 @@ const coefficientText = computed(() =>
             <dd>{{ formatNumber(row.contributionBase, 2) }} 元/月</dd>
           </div>
           <div>
-            <dt>K</dt>
-            <dd>{{ coefficientText }}</dd>
+            <dt>{{ scheme === "employee" ? "缴费指数" : "K" }}</dt>
+            <dd>{{ row.indexText }}</dd>
           </div>
           <div>
-            <dt>年缴费成本</dt>
+            <dt>{{ scheme === "employee" ? "个人年缴费" : "年缴费成本" }}</dt>
             <dd>{{ formatNumber(row.annualCost, 2) }} 元</dd>
+          </div>
+          <div v-if="scheme === 'employee'">
+            <dt>单位年缴费</dt>
+            <dd>{{ formatNumber(row.employerCost, 2) }} 元</dd>
           </div>
           <div>
             <dt>账户年新增</dt>
             <dd>{{ formatNumber(row.annualAccountIncrease, 2) }} 元</dd>
           </div>
           <div>
-            <dt>累计成本</dt>
+            <dt>{{ scheme === "employee" ? "累计个人缴费" : "累计成本" }}</dt>
             <dd>{{ formatNumber(row.cumulativeCost, 2) }} 元</dd>
+          </div>
+          <div v-if="scheme === 'employee'">
+            <dt>累计单位缴费</dt>
+            <dd>{{ formatNumber(row.cumulativeEmployer, 2) }} 元</dd>
           </div>
           <div>
             <dt>累计账户新增</dt>
