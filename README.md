@@ -1,0 +1,118 @@
+# 北京灵活就业人员养老金测算工具
+
+按历史参保、未来缴费策略与北京官方工资数据，估算退休后首月养老金与回本年限。
+
+- 单文件构建：`dist/index.html`，可直接双击打开或部署到静态站点。
+- 数据不离开浏览器：没有后端、账号、统计脚本；输入与覆盖只保存在 `localStorage`。
+- 不是官方核定系统，结果仅供参考。
+
+## 功能
+
+- 出生年份 + 退休年龄推算当前年龄、退休年份、未来缴费年限。
+- 基础养老金 + 个人账户养老金；区分缴费口径与待遇口径。
+- 未来缴费系数 K（60%–300%）联动缴费成本、账户新增和养老金。
+- 最低缴费年限 2030–2039 过渡规则与领取资格警示。
+- 年度计算明细（桌面表格 / 移动端卡片）。
+- 数据与假设页：只读内置数据、数据版本、高级覆盖（默认折叠，需确认）。
+- 来源与说明页：S01–S09 官方文件、查询入口、可点击引用。
+- 自动保存、JSON 导入导出、恢复默认、打印样式。
+
+## 本地运行
+
+要求 Node.js 20.19+ 或 22+；建议使用 22 LTS（Node 20 已停止维护）。
+
+```bash
+npm ci
+npm run dev
+```
+
+打开终端提示的地址。开发模式支持黄金夹具：
+
+```text
+http://localhost:5173/?fixture=golden
+```
+
+输入 1991 年出生、60 岁退休、85 岁预期寿命、历史 10 年、历史指数 0.6、账户余额 100000、历史缴费 80000，首月养老金应显示 **7,748.39 元/月**。
+
+## 构建与检查
+
+```bash
+npm test             # 全部单元/组件测试
+npm run test:unit    # 带覆盖率（核心模块 100%）
+npm run test:data    # 数据与来源清单校验
+npm run lint
+npm run format:check
+npm run build        # 生成单文件 dist/index.html
+npm run check:single-file
+npm run check:data   # 数据时效检查
+```
+
+E2E/Playwright 套件暂缓，当前用真实 Chrome 做冒烟检查。
+
+## 数据版本
+
+| 项目               | 值           |
+| ------------------ | ------------ |
+| 数据版本           | 2025.1       |
+| 数据截止           | 2025 年      |
+| 最后核验           | 2026-11-26   |
+| 内置 2025 缴费口径 | 11,937 元/月 |
+| 内置 2025 计发基数 | 12,049 元/月 |
+
+数据由维护者每年更新，见 [docs/DATA_UPDATE.md](docs/DATA_UPDATE.md)。数据落后当前年份 2 年以上时，页面会提示过期。
+
+## 模型与来源
+
+- 模型摘要：[MODEL_SPECIFICATION.md](MODEL_SPECIFICATION.md)
+- 政策来源：[docs/SOURCES.md](docs/SOURCES.md)
+- 免责声明：[DISCLAIMER.md](DISCLAIMER.md)
+
+核心口径：基础养老金 + 个人账户养老金；不计利息、不计过渡性养老金、退休年龄只支持整数。完整说明以项目规格书 V1.3 为准。
+
+## 隐私
+
+- 输入、工资覆盖、增长率与导出数据只在本机浏览器处理。
+- 没有网络请求保存个人数据；官方来源链接只在新标签页打开。
+- 清除浏览器站点数据会删除本地保存，建议定期导出 JSON 备份。
+
+## 项目结构
+
+```text
+src/
+  App.vue                 页面与标签页
+  app/state.js            响应式状态、校验、自动保存
+  calculator/             时间轴、工资预测、养老金、资格、场景编排
+  components/             输入、结果、数据页、来源页、年度明细
+  config/                 模型参数、计发月数、最低年限、政策来源
+  data/                   内置工资数据、localStorage
+  styles/                 布局、组件、打印样式
+tests/
+  unit/                   计算、校验、存储、格式、数据
+  component/              Vue 组件
+  fixtures/               黄金用例
+docs/
+  SOURCES.md              政策来源
+  DATA_UPDATE.md          年度数据更新
+```
+
+## 部署
+
+仓库已包含：
+
+- `.github/workflows/ci.yml`：lint/format、单元、数据、单文件构建与统一门禁。
+- `.github/workflows/deploy.yml`：push main 后部署 GitHub Pages。
+- `.github/workflows/release.yml`：push `v*` tag 后把 `dist/index.html` 上传到 Release。
+- `.github/workflows/sources.yml`、`data-freshness.yml`：每月检查来源链接与数据时效。
+
+首次发布到 GitHub 时：
+
+1. 新建仓库并 push `main`。
+2. Settings → Pages → Source 选择 **GitHub Actions**。
+3. 打 tag 并 push：`git tag v1.0.0 && git push origin v1.0.0`。
+4. 检查 Pages 地址和 Release 附件 `index.html`。
+
+本地仓库当前没有 remote，因此上述工作流尚未在 GitHub 实跑。
+
+## License
+
+[MIT](LICENSE)

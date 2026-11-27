@@ -1,7 +1,9 @@
 {
   "name": "beijing-pension-calculator",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
+  "description": "北京灵活就业人员养老金测算工具（单文件离线版）",
+  "license": "MIT",
   "type": "module",
   "engines": {
     "node": "^20.19.0 || ^22.0.0"
