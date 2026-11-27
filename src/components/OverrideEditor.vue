@@ -47,6 +47,21 @@ function parseOptionalNumber(raw) {
  *
  * @returns {void}
  */
+/**
+ * 格式化可空的元/月金额；缺失时只显示破折号，不附加单位。
+ *
+ * @param {number|null|undefined} value 金额。
+ * @returns {string} 展示文本。
+ */
+function formatAmount(value) {
+  return value == null ? "—" : `${formatNumber(value, 2)} 元/月`;
+}
+
+/**
+ * 清空表单及校验状态。
+ *
+ * @returns {void}
+ */
 function resetForm() {
   year.value = "";
   contributionWage.value = "";
@@ -70,6 +85,11 @@ function submit() {
   invalidFields.year = false;
   invalidFields.contributionWage = false;
   invalidFields.pensionBase = false;
+
+  if (!confirmed.value) {
+    localError.value = "请先勾选确认，再进行覆盖";
+    return;
+  }
 
   const yearNumber = Number(year.value);
   if (
@@ -139,6 +159,7 @@ function submit() {
             max="2200"
             step="1"
             :aria-invalid="invalidFields.year ? 'true' : 'false'"
+            :aria-describedby="displayedError ? 'override-error' : undefined"
           />
         </div>
 
@@ -154,6 +175,7 @@ function submit() {
             min="0.01"
             step="0.01"
             :aria-invalid="invalidFields.contributionWage ? 'true' : 'false'"
+            :aria-describedby="displayedError ? 'override-error' : undefined"
           />
         </div>
 
@@ -169,6 +191,7 @@ function submit() {
             min="0.01"
             step="0.01"
             :aria-invalid="invalidFields.pensionBase ? 'true' : 'false'"
+            :aria-describedby="displayedError ? 'override-error' : undefined"
           />
         </div>
 
@@ -189,7 +212,13 @@ function submit() {
         我确认这是用于假设分析的临时覆盖，不是官方数据
       </label>
 
-      <p v-if="displayedError" class="field-error" data-testid="override-error" role="alert">
+      <p
+        v-if="displayedError"
+        id="override-error"
+        class="field-error"
+        data-testid="override-error"
+        role="alert"
+      >
         {{ displayedError }}
       </p>
 
@@ -218,10 +247,9 @@ function submit() {
             <DataSourceBadge source="override" />
           </div>
           <p class="override-list__values">
-            缴费口径：{{ formatNumber(override.contributionWage, 2) }} 元/月；待遇口径：{{
-              formatNumber(override.pensionBase, 2)
+            缴费口径：{{ formatAmount(override.contributionWage) }}；待遇口径：{{
+              formatAmount(override.pensionBase)
             }}
-            元/月
           </p>
           <p v-if="override.remark" class="override-list__remark">备注：{{ override.remark }}</p>
           <p class="override-list__updated">更新：{{ override.updatedAt ?? "—" }}</p>

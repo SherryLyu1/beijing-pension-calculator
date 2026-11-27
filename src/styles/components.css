@@ -313,6 +313,24 @@
   min-width: 220px;
 }
 
+.wage-table__source-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  min-width: 130px;
+}
+
+.wage-table__source-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.wage-table__source-label {
+  color: #4b5563;
+  font-size: 0.75rem;
+}
+
 .wage-table__link {
   color: #1d4ed8;
   white-space: nowrap;

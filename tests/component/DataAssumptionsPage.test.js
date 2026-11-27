@@ -73,6 +73,36 @@ describe("DataAssumptionsPage", () => {
     expect(overrideRow.text()).toContain("假设工资增长更快");
   });
 
+  it("marks each wage series separately for a one-sided override", () => {
+    const wrapper = mountPage({
+      overrides: [
+        {
+          year: 2025,
+          contributionWage: 13000,
+          remark: "只改缴费口径",
+          updatedAt: "2026-11-26T00:00:00.000Z",
+        },
+      ],
+    });
+    const row = wrapper.get('[data-testid="wage-data-row-2025"]');
+    const badges = row.findAll(".data-source-badge");
+
+    expect(badges.map((badge) => badge.text())).toEqual(["用户覆盖", "内置官方"]);
+    expect(row.text()).toContain("其余口径为内置数据");
+    expect(row.get("a").attributes("href")).toBe(WAGE_DATA[0].sourceUrl);
+  });
+
+  it("does not label a missing series as built-in for an override-only year", () => {
+    const wrapper = mountPage({
+      overrides: [{ year: 2026, contributionWage: 13000, updatedAt: "2026-11-26T00:00:00.000Z" }],
+    });
+    const row = wrapper.get('[data-testid="wage-data-row-2026"]');
+
+    expect(row.findAll(".data-source-badge").map((badge) => badge.text())).toEqual(["用户覆盖"]);
+    expect(row.text()).not.toContain("内置官方");
+    expect(row.find("a").exists()).toBe(false);
+  });
+
   it("warns when the built-in data is at least two years stale", async () => {
     const wrapper = mountPage({ currentYear: 2026 });
 
@@ -134,6 +164,18 @@ describe("OverrideEditor", () => {
     expect(wrapper.get("#override-confirm").element.checked).toBe(false);
   });
 
+  it("does not submit from Enter before the confirmation is checked", async () => {
+    const wrapper = mountPage();
+
+    await wrapper.get("#override-year").setValue("2026");
+    await wrapper.get("#override-contribution-wage").setValue("13000");
+    await wrapper.get("form").trigger("submit");
+
+    expect(wrapper.emitted("add-override")).toBeUndefined();
+    expect(wrapper.get('[data-testid="override-error"]').text()).toContain("请先勾选确认");
+    expect(wrapper.get("#override-year").attributes("aria-describedby")).toBe("override-error");
+  });
+
   it("requires at least one wage value", async () => {
     const wrapper = mountPage();
 
@@ -168,6 +210,16 @@ describe("OverrideEditor", () => {
     expect(wrapper.emitted("add-override")).toBeUndefined();
     expect(wrapper.get("#override-year").attributes("aria-invalid")).toBe("true");
     expect(wrapper.get('[data-testid="override-error"]').text()).toContain("2000–2200");
+  });
+
+  it("shows a dash without a unit for a missing series", () => {
+    const wrapper = mountPage({
+      overrides: [{ year: 2026, contributionWage: 13000, updatedAt: "2026-11-26T00:00:00.000Z" }],
+    });
+    const item = wrapper.get('[data-testid="override-item-2026"]');
+
+    expect(item.text()).toContain("待遇口径：—");
+    expect(item.text()).not.toContain("— 元/月");
   });
 
   it("lists existing overrides with values, remark, updated time and a delete button", () => {

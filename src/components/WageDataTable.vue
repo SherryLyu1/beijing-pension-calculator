@@ -17,16 +17,26 @@ const props = defineProps({
  */
 const rows = computed(() =>
   mergeWageData(props.wageData, props.overrides).map((record) => {
-    const isOverride = record.sourceType === SOURCE.OVERRIDE;
+    const contributionSource = record.contributionSource ?? null;
+    const pensionSource = record.pensionSource ?? null;
+    const hasOverride = contributionSource === SOURCE.OVERRIDE || pensionSource === SOURCE.OVERRIDE;
+    const bothOverridden =
+      contributionSource === SOURCE.OVERRIDE && pensionSource === SOURCE.OVERRIDE;
+    const hasBuiltin = contributionSource === SOURCE.BUILTIN || pensionSource === SOURCE.BUILTIN;
+    const overrideNote = record.remark ? `：${record.remark}` : "（假设分析）";
+
     return {
       ...record,
-      sourceText: isOverride
-        ? record.remark
-          ? `用户覆盖：${record.remark}`
-          : "用户覆盖（假设分析）"
+      contributionSource,
+      pensionSource,
+      // 只覆盖一个口径时，另一口径仍是内置值，不能把整行都标成用户覆盖。
+      sourceText: hasOverride
+        ? bothOverridden
+          ? `用户覆盖${overrideNote}`
+          : `用户覆盖${overrideNote}；其余口径为内置数据`
         : (record.source ?? "—"),
-      sourceUrl: isOverride ? null : (record.sourceUrl ?? null),
-      badgeSource: isOverride ? SOURCE.OVERRIDE : SOURCE.BUILTIN,
+      // 只要还有任一内置口径，就保留官方来源链接供核对。
+      sourceUrl: hasBuiltin ? (record.sourceUrl ?? null) : null,
     };
   }),
 );
@@ -76,7 +86,17 @@ function displayText(value) {
           </td>
           <td>{{ displayText(row.updatedAt) }}</td>
           <td>
-            <DataSourceBadge :source="row.badgeSource" />
+            <div class="wage-table__source-badges">
+              <span v-if="row.contributionSource" class="wage-table__source-badge">
+                <span class="wage-table__source-label">缴费</span>
+                <DataSourceBadge :source="row.contributionSource" />
+              </span>
+              <span v-if="row.pensionSource" class="wage-table__source-badge">
+                <span class="wage-table__source-label">待遇</span>
+                <DataSourceBadge :source="row.pensionSource" />
+              </span>
+              <span v-if="!row.contributionSource && !row.pensionSource">—</span>
+            </div>
           </td>
         </tr>
       </tbody>
