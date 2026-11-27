@@ -279,6 +279,60 @@ describe("validateInputs", () => {
     expect(result.warnings).toEqual([]);
   });
 
+  it("requires coefficient in flexible mode", () => {
+    const input = { ...valid, scheme: "flexible" };
+    delete input.coefficient;
+    const result = validateInputs(input);
+    expect(result.ok).toBe(false);
+    expect(result.issues.some((issue) => issue.path[0] === "coefficient")).toBe(true);
+  });
+
+  it("accepts employee mode with wage inputs and no coefficient", () => {
+    const input = {
+      ...valid,
+      scheme: "employee",
+      currentMonthlyWage: 12000,
+      wageGrowthRate: 0.02,
+    };
+    delete input.coefficient;
+    const result = validateInputs(input);
+    expect(result.ok).toBe(true);
+    expect(result.value.scheme).toBe("employee");
+    expect(result.value.currentMonthlyWage).toBe(12000);
+  });
+
+  it("requires current wage in employee mode", () => {
+    const result = validateInputs({
+      ...valid,
+      scheme: "employee",
+      currentMonthlyWage: null,
+      wageGrowthRate: 0.02,
+    });
+    expect(result.ok).toBe(false);
+    expect(result.issues.some((issue) => issue.path[0] === "currentMonthlyWage")).toBe(true);
+  });
+
+  it("rejects wage growth rate outside 0%-20%", () => {
+    const result = validateInputs({
+      ...valid,
+      scheme: "employee",
+      currentMonthlyWage: 12000,
+      wageGrowthRate: 0.21,
+    });
+    expect(result.ok).toBe(false);
+  });
+
+  it("requires wage growth rate in employee mode", () => {
+    const result = validateInputs({
+      ...valid,
+      scheme: "employee",
+      currentMonthlyWage: 12000,
+      wageGrowthRate: null,
+    });
+    expect(result.ok).toBe(false);
+    expect(result.issues.some((issue) => issue.path[0] === "wageGrowthRate")).toBe(true);
+  });
+
   it("rejects Infinity in a numeric field", () => {
     const result = validateInputs({ ...valid, accountBalance: Infinity });
     expect(result.ok).toBe(false);

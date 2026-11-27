@@ -16,7 +16,18 @@ const inputSchema = z.object({
   historicalIndex: z.number().min(0),
   accountBalance: z.number().min(0),
   historicalContribution: z.number().min(0).default(0),
-  coefficient: z.number().min(MODEL_CONFIG.coefficientMin).max(MODEL_CONFIG.coefficientMax),
+  scheme: z.enum(["flexible", "employee"]).optional(),
+  coefficient: z
+    .number()
+    .min(MODEL_CONFIG.coefficientMin)
+    .max(MODEL_CONFIG.coefficientMax)
+    .optional(),
+  currentMonthlyWage: z.number().positive().nullish(),
+  wageGrowthRate: z
+    .number()
+    .min(MODEL_CONFIG.growthRateMin)
+    .max(MODEL_CONFIG.growthRateMax)
+    .nullish(),
   growthRate: z.number().min(MODEL_CONFIG.growthRateMin).max(MODEL_CONFIG.growthRateMax),
   currentYear: z.number().int(),
 });
@@ -62,6 +73,7 @@ export function validateInputs(input) {
   const startYearChecks = collectStartContributionYearChecks(data);
   issues.push(...startYearChecks.errors);
   warnings.push(...startYearChecks.warnings);
+  issues.push(...collectSchemeIssues(data));
 
   if (!parsed.success) {
     issues.push(
@@ -90,6 +102,37 @@ export function validateInputs(input) {
   }
 
   return { ok: true, errors: [], issues: [], warnings, value: { ...input, ...parsed.data } };
+}
+
+/**
+ * 按参保类型校验必填字段。
+ *
+ * 灵活就业需要 K；职工养老需要当前月工资和个人工资增长率。
+ * schema 失败时也可能进入这里，界面按字段去重。
+ *
+ * @param {object} data 解析后数据或原始输入。
+ * @returns {Array<{ path: string[], message: string }>} 字段错误。
+ */
+function collectSchemeIssues(data) {
+  if (data === null || typeof data !== "object") {
+    return [];
+  }
+  const issues = [];
+  const scheme = data.scheme === "employee" ? "employee" : "flexible";
+
+  if (scheme === "flexible" && !Number.isFinite(data.coefficient)) {
+    issues.push({ path: ["coefficient"], message: "请输入未来缴费指数 K" });
+  }
+  if (scheme === "employee") {
+    if (!Number.isFinite(data.currentMonthlyWage) || data.currentMonthlyWage <= 0) {
+      issues.push({ path: ["currentMonthlyWage"], message: "请输入当前月工资" });
+    }
+    if (!Number.isFinite(data.wageGrowthRate)) {
+      issues.push({ path: ["wageGrowthRate"], message: "请输入个人工资年增长率" });
+    }
+  }
+
+  return issues;
 }
 
 /**
