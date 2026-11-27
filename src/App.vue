@@ -5,6 +5,8 @@ import InputField from "./components/InputField.vue";
 import FixedParameter from "./components/FixedParameter.vue";
 import ResultPanel from "./components/ResultPanel.vue";
 import DataAssumptionsPage from "./components/DataAssumptionsPage.vue";
+import SourcesPage from "./components/SourcesPage.vue";
+import FormulaNotes from "./components/FormulaNotes.vue";
 import { MODEL_CONFIG } from "./config/modelConfig.js";
 import { WAGE_DATA } from "./data/wageData.js";
 
@@ -99,6 +101,40 @@ const fixedRates = computed(() => ({
   basicPension: Math.round(MODEL_CONFIG.basicPensionRate * 100),
 }));
 
+/**
+ * 点击任意「依据 Sxx」引用时切到来源页，并聚焦/滚动到对应来源。
+ *
+ * 引用组件分散在固定参数、模型说明和公式里，统一在 main 上做事件委托，
+ * 避免逐层传递回调。
+ *
+ * @param {MouseEvent} event 点击事件。
+ * @returns {void}
+ */
+function handleSourceLinkClick(event) {
+  const target = event.target;
+  if (!(target instanceof Element)) {
+    return;
+  }
+  const link = target.closest("a[data-source-link]");
+  if (!link) {
+    return;
+  }
+  const href = link.getAttribute("href") ?? "";
+  if (!href.startsWith("#source-")) {
+    return;
+  }
+  event.preventDefault();
+  activeTab.value = "sources";
+  nextTick(() => {
+    const source = document.getElementById(href.slice(1));
+    if (!source) {
+      return;
+    }
+    source.focus({ preventScroll: true });
+    source.scrollIntoView?.({ block: "start" });
+  });
+}
+
 const tabOrder = ["calc", "data", "sources"];
 const tabCalc = ref(null);
 const tabData = ref(null);
@@ -166,7 +202,7 @@ const derivedRows = computed(() => [
 </script>
 
 <template>
-  <main class="app">
+  <main class="app" @click="handleSourceLinkClick">
     <header class="app-header">
       <h1 class="app-header__title">北京灵活就业人员养老金测算工具</h1>
       <p class="app-header__subtitle">
@@ -474,6 +510,8 @@ const derivedRows = computed(() => [
         :data-info="dataInfo"
         :calc-error="calcError"
       />
+
+      <FormulaNotes />
     </div>
 
     <section
@@ -501,13 +539,7 @@ const derivedRows = computed(() => [
       tabindex="0"
       aria-labelledby="tab-sources"
     >
-      <div class="card">
-        <h2 class="card__title">来源与说明</h2>
-        <p class="placeholder-text">来源页将在 Task 14 完成。</p>
-        <p class="field-description">
-          正式版本将列出缴费比例、计发比例、计发基数等参数的官方文件标题、文号、发布日期与链接。
-        </p>
-      </div>
+      <SourcesPage />
     </section>
 
     <footer class="app-footer">

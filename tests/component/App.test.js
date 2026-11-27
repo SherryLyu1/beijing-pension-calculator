@@ -131,7 +131,21 @@ describe("App", () => {
     await wrapper.get('[data-testid="tab-sources"]').trigger("click");
     await nextTick();
     expect(wrapper.get("#panel-sources").attributes("style") ?? "").not.toContain("display: none");
-    expect(wrapper.text()).toContain("来源页将在 Task 14 完成");
+    expect(wrapper.find('[data-testid="sources-page"]').exists()).toBe(true);
+    expect(wrapper.findAll('[data-testid^="source-S"]')).toHaveLength(9);
+  });
+
+  it("opens the sources tab when a citation is clicked", async () => {
+    const wrapper = mount(App);
+    const citation = wrapper.get('[data-testid="fixed-parameters"] a[data-source-link]');
+
+    await citation.trigger("click");
+    await nextTick();
+    await nextTick();
+
+    expect(wrapper.get('[data-testid="tab-sources"]').attributes("aria-selected")).toBe("true");
+    expect(wrapper.get("#panel-sources").attributes("style") ?? "").not.toContain("display: none");
+    expect(wrapper.find('[data-testid="source-S01"]').exists()).toBe(true);
   });
 
   it("shows a read-only wage table with no built-in edit or delete buttons", async () => {

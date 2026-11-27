@@ -71,13 +71,25 @@ jobs:
           path: dist/
           retention-days: 7
 
-  # data job 在 Task 14 后加入（tests/unit/data.test.js + policySources 完成）
+  data:
+    name: Data & Sources
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run test:data
+
   # e2e job 在 Task 17 后加入（tests/e2e/*.spec.js 完成）
-  # 新增 data/e2e 后，同步更新 ci.needs 和下方断言
+  # 新增 e2e 后，同步更新 ci.needs 和下方断言
   ci:
     name: CI Success
     if: always()
-    needs: [quality, unit, build]
+    needs: [quality, unit, build, data]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

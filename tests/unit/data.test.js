@@ -1,5 +1,10 @@
 import { describe, it, expect } from "vitest";
 import { WAGE_DATA, WAGE_DATA_VERSION, WAGE_DATA_LAST_VERIFIED } from "../../src/data/wageData.js";
+import {
+  POLICY_SOURCES,
+  POLICY_SOURCES_LAST_VERIFIED,
+  getPolicySource,
+} from "../../src/config/policySources.js";
 
 describe("wageData", () => {
   it("has unique ascending integer years", () => {
@@ -49,5 +54,49 @@ describe("wageData", () => {
     for (const record of WAGE_DATA) {
       expect(Object.isFrozen(record)).toBe(true);
     }
+  });
+});
+
+describe("policySources", () => {
+  it("contains exactly S01–S09 with unique ids", () => {
+    const ids = POLICY_SOURCES.map((source) => source.id);
+
+    expect(ids).toEqual(["S01", "S02", "S03", "S04", "S05", "S06", "S07", "S08", "S09"]);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("has all required fields and https links", () => {
+    for (const source of POLICY_SOURCES) {
+      for (const field of [
+        "id",
+        "title",
+        "issuer",
+        "documentNumber",
+        "date",
+        "purpose",
+        "url",
+        "lastVerified",
+      ]) {
+        expect(source[field], `${source.id}.${field}`).toBeTruthy();
+      }
+      expect(source.url.startsWith("https://")).toBe(true);
+      expect(source.lastVerified).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    }
+  });
+
+  it("uses the same last-verified date as the built-in wage data", () => {
+    expect(POLICY_SOURCES_LAST_VERIFIED).toBe(WAGE_DATA_LAST_VERIFIED);
+    for (const source of POLICY_SOURCES) {
+      expect(source.lastVerified).toBe(WAGE_DATA_LAST_VERIFIED);
+    }
+  });
+
+  it("is frozen and resolves known ids only", () => {
+    expect(Object.isFrozen(POLICY_SOURCES)).toBe(true);
+    for (const source of POLICY_SOURCES) {
+      expect(Object.isFrozen(source)).toBe(true);
+    }
+    expect(getPolicySource("S01").title).toContain("国务院");
+    expect(getPolicySource("S99")).toBeNull();
   });
 });

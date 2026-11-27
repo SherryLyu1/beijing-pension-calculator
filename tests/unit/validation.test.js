@@ -271,6 +271,14 @@ describe("validateInputs", () => {
     expect(result.warnings).toEqual([]);
   });
 
+  it("reports a schema error instead of throwing for a non-object input", () => {
+    const result = validateInputs(null);
+
+    expect(result.ok).toBe(false);
+    expect(result.value).toBeNull();
+    expect(result.warnings).toEqual([]);
+  });
+
   it("rejects Infinity in a numeric field", () => {
     const result = validateInputs({ ...valid, accountBalance: Infinity });
     expect(result.ok).toBe(false);

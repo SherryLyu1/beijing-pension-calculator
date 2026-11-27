@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from "vue";
+import SourceCitation from "./SourceCitation.vue";
 
 const props = defineProps({
   dataInfo: { type: Object, default: () => ({}) },
@@ -21,17 +22,32 @@ const lastVerifiedText = computed(() => info.value.lastVerified ?? "—");
     <ul class="model-caveats__list">
       <li>
         数据版本 {{ versionText }} · 数据截止 {{ cutoffText }} · 最后核验
-        {{ lastVerifiedText }}。数据来源 S04、S05。
+        {{ lastVerifiedText }}。数据来源
+        <SourceCitation source-id="S04" prefix="" />、<SourceCitation source-id="S05" prefix="" />。
       </li>
       <li>
-        个人账户新增按缴费基数（缴费口径社平工资 × K）的 8% 计入，随 K 变化（依据 S01、S03）。
+        个人账户新增按缴费基数（缴费口径社平工资 × K）的 8% 计入，随 K 变化（依据
+        <SourceCitation source-id="S01" prefix="" />、<SourceCitation
+          source-id="S03"
+          prefix=""
+        />）。
       </li>
-      <li>V1.0 不计个人账户利息（记账利率来源 S09，V1.1 再启用）。</li>
-      <li>退休年龄只支持整数，计发月数按 S01 表取整。</li>
-      <li>不计算过渡性养老金，不适用于有视同缴费年限的用户（依据 S01）。</li>
+      <li>
+        V1.0 不计个人账户利息（记账利率来源
+        <SourceCitation source-id="S09" prefix="" />，V1.1 再启用）。
+      </li>
+      <li>退休年龄只支持整数，计发月数按 <SourceCitation source-id="S01" prefix="" /> 表取整。</li>
+      <li>
+        不计算过渡性养老金，不适用于有视同缴费年限的用户（依据
+        <SourceCitation source-id="S01" prefix="" />）。
+      </li>
       <li>结果为静态名义值，不含退休后调整、通胀、年金/补贴。</li>
       <li>本工具不是官方核定系统，结果仅供参考。政策可能调整，以官方发布为准。</li>
-      <li>政策来源见「来源与说明」页（S01–S09）。</li>
+      <li>
+        政策来源见
+        <a href="#source-S01" data-source-link class="source-citation">「来源与说明」页</a>
+        （S01–S09）。
+      </li>
     </ul>
   </section>
 </template>

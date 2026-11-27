@@ -154,7 +154,9 @@ describe("ResultPanel", () => {
     expect(text).toContain("过渡性养老金");
     expect(text).toContain("静态名义值");
     expect(text).toContain("政策可能调整，以官方发布为准");
-    expect(text).toContain("政策来源见「来源与说明」页（S01–S09）");
+    expect(text).toContain("政策来源见");
+    expect(text).toContain("「来源与说明」页");
+    expect(text).toContain("S01–S09");
     expect(text).toContain("S01");
     expect(text).toContain("S03");
     expect(text).toContain("S04");
