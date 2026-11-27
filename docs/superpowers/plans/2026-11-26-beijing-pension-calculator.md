@@ -2341,6 +2341,8 @@ git commit -m "feat: add local storage and import/export"
 - 在 `tests/unit/data.test.js` 增加 `POLICY_SOURCES` 校验：id 唯一、必填字段齐全、URL 以 `http` 开头。
 - 运行 `npm run test:data` 确认通过；此时可以在 CI 中启用 `data` job。
 
+> **实际落地（commits `136ee04` + `399e985` + `d50a660`）：** `policySources.js` 集中维护 S01–S09；来源页展示标题、机关、文号/日期、用途、链接、核验日期和免责声明；`SourceCitation` 接入固定参数、模型说明和公式；点击引用会切到来源页并聚焦对应卡片；页脚增加「数据与政策来源」入口；所有官方 URL 均来自 `policySources.js`。CI 启用 `data` job（`npm run test:data`）。浏览器冒烟检查通过，来源页 9 条卡片正常。
+
 **Commit:** `feat: add sources page and citations`
 
 ---
@@ -2360,6 +2362,8 @@ git commit -m "feat: add local storage and import/export"
 - 移动端（≤ 640px）改为卡片布局，无横向滚动。
 - 测试：行数正确；K 改变后账户/成本变化；移动端 class。
 
+> **实际落地（commit `e6d1530`）：** `AnnualDetailTable` 展示 12 列年度明细（双口径、来源标识、K、缴费基数、成本、账户新增、累计成本/账户、来源说明）；桌面表格、≤640px 卡片；累计值由同一批 `annualRows` 逐行累加。黄金用例 25 行；K=100% 时成本 29,376.00、账户新增 11,750.40。测试 6 项。
+
 **Commit:** `feat: add annual detail table`
 
 ---
@@ -2376,6 +2380,8 @@ git commit -m "feat: add local storage and import/export"
 - `@media print` 隐藏按钮、输入控件、标签页导航。
 - 保留结果、年度明细、模型说明、来源页。
 - 手动检查：Chrome 打印预览 → 保存 PDF。
+
+> **实际落地（commit `1267b0c`）：** `print.css` 在 `@media print` 下隐藏导航、按钮、输入控件和高级覆盖编辑器，强制展开三个标签页，保留结果、年度明细、固定参数、数据表、模型说明和来源页；表头重复、卡片避免跨页断开；A4 页面。`tests/unit/printStyles.test.js` 校验关键规则。
 
 **Commit:** `feat: add print styles`
 
@@ -2415,6 +2421,8 @@ test("golden scenario", async ({ page }) => {
 - 单文件检查已在 Task 2 完成：`npm run check:single-file` 要求 `dist/` 只有 `index.html`，并检查远程 script/link。Task 17 如需覆盖图片/字体/CSS，扩展 `scripts/singleFileCheck.mjs` 和对应测试。
 - offline：构建后 `file://` 打开，检查标题和关键文本；CI 的 e2e job 先从 build job 下载 `dist` artifact。
 
+> **状态：暂缓（2026-11-27 CEO 决定）。** 不跑 Playwright E2E 套件，改为真实 Chrome 冒烟检查：黄金值 7,748.39、25 行年度明细、覆盖新增/删除、9 条来源、资格提示、移动端卡片与零横向滚动均通过；console 无 error/warning、无失败请求。开发模式保留 `?fixture=golden` 夹具（仅 `import.meta.env.DEV` 生效，生产构建移除）。`playwright.config.js` 和依赖保留，后续恢复 E2E 时可直接补测试；CI 暂不加入 e2e job。
+
 **Commit:** `test: add E2E, accessibility and offline checks`
 
 ---
@@ -2433,6 +2441,8 @@ test("golden scenario", async ({ page }) => {
 - `check-data-freshness.mjs`：读取 `WAGE_DATA` 最新年份；若 `currentYear - latestYear >= 2` 退出码 1。
 - 设置 GitHub Pages Source = GitHub Actions。
 - 打 tag `v0.1.0`，确认 Release 附件 `index.html`。
+
+> **实际落地（commit `9950ac6`）：** 新增 `deploy.yml`、`release.yml`、`sources.yml`、`data-freshness.yml`；`scripts/check-sources.mjs`（403/429 警告，404/5xx/超时失败）和 `scripts/check-data-freshness.mjs`（落后 2 年失败），维护工作流会建 issue 或追加评论；`docs/SOURCES.md`、`docs/DATA_UPDATE.md` 完成。本地 `check:data` 通过。**GitHub Pages、Release 和远程 CI 尚未实跑：本地仓库没有 remote，需要先建仓库并推送。**
 
 **Commit:** `ci: add deploy, release and maintenance workflows`
 
@@ -2453,6 +2463,8 @@ test("golden scenario", async ({ page }) => {
 - LICENSE：MIT。
 - CHANGELOG：0.1.0 初始版本。
 - 打 tag `v1.0.0`，检查 GitHub Pages 和 Release。
+
+> **实际落地（commit `e924e5a`）：** README、MODEL_SPECIFICATION、DISCLAIMER、CHANGELOG、MIT LICENSE 完成；版本号升到 `1.0.0`，lockfile 同步。发布检查：359 个测试通过、核心模块覆盖率 100%、lint/format/build/single-file/data freshness/`npm audit --omit=dev` 全部通过；Chrome 冒烟检查通过。**tag `v1.0.0`、GitHub Pages 和 Release 尚未执行，等远程仓库创建后按 README 操作。**
 
 **Commit:** `docs: add project documentation`
 
@@ -2495,16 +2507,16 @@ test("golden scenario", async ({ page }) => {
 
 ## 8. 完成定义（Definition of Done）
 
-- [ ] `npm run lint`、`npm run format:check` 通过。
-- [ ] `npm run test:unit` 通过，覆盖率达标。
-- [ ] 黄金用例所有中间值和最终值通过。
-- [ ] `npm run test:e2e` 通过（桌面 + 移动 + a11y）。
-- [ ] `npm run build` 产出单文件 `dist/index.html`，`file://` 可打开。
-- [ ] CI 的 `CI Success` 在 main 上绿。
-- [ ] GitHub Pages 可访问。
-- [ ] 页面显示数据版本、截止年份、最后核验日期。
-- [ ] 数据与假设页只读；高级覆盖可用并带标识。
-- [ ] 来源页 9 条官方来源可点击。
-- [ ] README、MODEL_SPECIFICATION、SOURCES、DATA_UPDATE、DISCLAIMER、CHANGELOG 完整。
-- [ ] v1.0.0 Release 附件包含 `index.html`。
-- [ ] 没有 console error；移动端无横向滚动。
+- [x] `npm run lint`、`npm run format:check` 通过。
+- [x] `npm run test:unit` 通过，核心模块覆盖率 100%。
+- [x] 黄金用例所有中间值和最终值通过。
+- [ ] `npm run test:e2e` 通过（桌面 + 移动 + a11y）——**暂缓，CEO 决定先做真实 Chrome 冒烟检查**。
+- [x] `npm run build` 产出单文件 `dist/index.html`，`file://` 可打开（Chrome 冒烟已验证）。
+- [ ] CI 的 `CI Success` 在 main 上绿——**本地无 remote，尚未实跑**。
+- [ ] GitHub Pages 可访问——**本地无 remote，尚未部署**。
+- [x] 页面显示数据版本、截止年份、最后核验日期。
+- [x] 数据与假设页只读；高级覆盖可用并带标识。
+- [x] 来源页 9 条官方来源可点击。
+- [x] README、MODEL_SPECIFICATION、SOURCES、DATA_UPDATE、DISCLAIMER、CHANGELOG 完整。
+- [ ] v1.0.0 Release 附件包含 `index.html`——**尚未打 tag/发布**。
+- [x] 没有 console error；移动端无横向滚动（桌面 1280、移动 390 实测）。
