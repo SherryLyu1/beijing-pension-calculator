@@ -53,7 +53,13 @@
 
   .annual-detail__table-wrapper {
     display: block !important;
+    max-height: none;
     overflow: visible;
+  }
+
+  .annual-table thead th {
+    position: static;
+    box-shadow: none;
   }
 
   .annual-table {

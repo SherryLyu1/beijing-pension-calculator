@@ -413,7 +413,7 @@ const derivedRows = computed(() => [
             :model-value="inputs.historicalContribution"
             unit="元"
             tag="可选"
-            description="留空按 0 计算。"
+            description="只用于累计投入和回本年限，不影响养老金金额；留空按 0 计算。"
             :error="inputError('historicalContribution')"
             :min="0"
             :step="0.01"

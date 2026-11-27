@@ -77,6 +77,12 @@ describe("App", () => {
     expect(wrapper.find('[data-testid="validation-banner"]').exists()).toBe(false);
   });
 
+  it("explains that historical contribution only affects cost and payback", () => {
+    const wrapper = mount(App);
+
+    expect(wrapper.text()).toContain("只用于累计投入和回本年限，不影响养老金金额");
+  });
+
   it("derives age and retirement year and computes a result", async () => {
     const wrapper = mount(App);
     await fillValidInputs(wrapper);
