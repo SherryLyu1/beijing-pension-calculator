@@ -16,6 +16,18 @@ export function calculateAnnualPersonalAccountIncrease(contributionWage, coeffic
 }
 
 /**
+ * 按缴费基数计算个人账户年度新增。
+ *
+ * 公式：年度新增 = 缴费基数 × 8% × 12。8% 来源：国发〔2005〕38号（S01）。
+ *
+ * @param {number} contributionBase 缴费基数（元/月）。
+ * @returns {number} 个人账户年新增（元/年）。
+ */
+export function calculateAnnualAccountIncrease(contributionBase) {
+  return contributionBase * MODEL_CONFIG.personalAccountAllocationRate * 12;
+}
+
+/**
  * 计算平均缴费指数。
  *
  * 公式：平均指数 =（历史指数 × 历史缴费年限 + 未来指数 × 未来缴费年限）÷ 总缴费年限。

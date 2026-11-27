@@ -13,3 +13,19 @@ import { MODEL_CONFIG } from "../config/modelConfig.js";
 export function calculateAnnualContributionCost(contributionWage, coefficient) {
   return contributionWage * coefficient * MODEL_CONFIG.flexibleEmploymentContributionRate * 12;
 }
+
+/**
+ * 按缴费基数拆分个人与单位的年度缴费。
+ *
+ * @param {number} contributionBase 缴费基数（元/月）。
+ * @param {object} rates
+ * @param {number} rates.personalRate 个人缴费比例（如 0.08）。
+ * @param {number} [rates.employerRate=0] 单位缴费比例（如 0.16）。
+ * @returns {{ personal: number, employer: number, total: number }} 年度个人、
+ *   单位与合计缴费（元/年）。
+ */
+export function calculateAnnualContributions(contributionBase, { personalRate, employerRate = 0 }) {
+  const personal = contributionBase * personalRate * 12;
+  const employer = contributionBase * employerRate * 12;
+  return { personal, employer, total: personal + employer };
+}

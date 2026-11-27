@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  calculateAnnualAccountIncrease,
   calculateAnnualPersonalAccountIncrease,
   calculateAverageContributionIndex,
   calculateBasicPension,
@@ -12,6 +13,12 @@ describe("personal account increase", () => {
     expect(calculateAnnualPersonalAccountIncrease(12000, 0.6)).toBeCloseTo(6912, 6);
     expect(calculateAnnualPersonalAccountIncrease(12000, 1.0)).toBeCloseTo(11520, 6);
     expect(calculateAnnualPersonalAccountIncrease(12000, 2.0)).toBeCloseTo(23040, 6);
+  });
+});
+
+describe("annual account increase from contribution base", () => {
+  it("computes the employee golden amount", () => {
+    expect(calculateAnnualAccountIncrease(12000)).toBeCloseTo(11520, 10);
   });
 });
 
