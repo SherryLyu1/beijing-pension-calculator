@@ -1,8 +1,9 @@
 import { buildTimeline } from "./ageTimeline.js";
 import { buildWageSeries, mergeWageData } from "./wageForecast.js";
-import { calculateAnnualContributionCost } from "./contributionCost.js";
+import { calculateAnnualContributions } from "./contributionCost.js";
+import { calculateContributionBase } from "./contributionBase.js";
 import {
-  calculateAnnualPersonalAccountIncrease,
+  calculateAnnualAccountIncrease,
   calculateAverageContributionIndex,
   calculateBasicPension,
   calculatePersonalAccountPension,
@@ -10,6 +11,7 @@ import {
 } from "./pension.js";
 import { checkEligibility, calculatePaybackYears } from "./eligibility.js";
 import { getPaymentMonths } from "../config/paymentMonths.js";
+import { getSchemeConfig, normalizeScheme } from "../config/schemeConfig.js";
 
 /**
  * 编排完整测算场景：年龄时间轴 → 工资序列 → 缴费成本与个人账户 → 养老金 →
@@ -66,12 +68,17 @@ export function calculateScenario(input) {
     accountBalance,
     historicalContribution = 0,
     coefficient,
+    scheme = "flexible",
+    currentMonthlyWage,
     growthRate,
+    wageGrowthRate = growthRate,
     wageData,
     overrides = [],
     fallbackEnabled = true,
   } = input;
 
+  const normalizedScheme = normalizeScheme(scheme);
+  const schemeConfig = getSchemeConfig(normalizedScheme);
   const timeline = buildTimeline({ birthYear, retirementAge, currentYear });
   if (lifeExpectancy < retirementAge) {
     throw new RangeError("lifeExpectancy must be greater than or equal to retirementAge");
@@ -97,18 +104,38 @@ export function calculateScenario(input) {
     throw new Error(`Missing wage data for ${missingRow.year} (${field})`);
   }
 
-  const annualRows = contributionYears.map((row) => ({
-    ...row,
-    annualCost: calculateAnnualContributionCost(row.contributionWage, coefficient),
-    annualAccountIncrease: calculateAnnualPersonalAccountIncrease(
-      row.contributionWage,
+  const annualRows = contributionYears.map((row) => {
+    const { base, index, capped } = calculateContributionBase({
+      scheme: normalizedScheme,
+      contributionWage: row.contributionWage,
       coefficient,
-    ),
-  }));
+      currentMonthlyWage,
+      wageGrowthRate,
+      year: row.year,
+      currentYear,
+    });
+    const contributions = calculateAnnualContributions(base, {
+      personalRate: schemeConfig.personalContributionRate,
+      employerRate: schemeConfig.employerContributionRate,
+    });
+    return {
+      ...row,
+      contributionBase: base,
+      contributionIndex: index,
+      contributionCapped: capped,
+      annualCost: contributions.personal,
+      employerCost: contributions.employer,
+      totalAnnualCost: contributions.total,
+      annualAccountIncrease: calculateAnnualAccountIncrease(base),
+    };
+  });
 
   const futureContributionCost = annualRows.reduce((sum, row) => sum + row.annualCost, 0);
+  const futureEmployerCost = annualRows.reduce((sum, row) => sum + row.employerCost, 0);
+  const futureTotalContributionCost = annualRows.reduce((sum, row) => sum + row.totalAnnualCost, 0);
   const futureAccountIncrease = annualRows.reduce((sum, row) => sum + row.annualAccountIncrease, 0);
   const sumFutureWages = contributionYears.reduce((sum, row) => sum + row.contributionWage, 0);
+  const sumContributionBases = annualRows.reduce((sum, row) => sum + row.contributionBase, 0);
 
   const retirementAccountBalance = accountBalance + futureAccountIncrease;
   const paymentMonths = getPaymentMonths(retirementAge);
@@ -118,10 +145,14 @@ export function calculateScenario(input) {
   );
 
   const totalContributionYears = historicalYears + timeline.futureYears;
+  const futureAverageIndex =
+    annualRows.length > 0
+      ? annualRows.reduce((sum, row) => sum + row.contributionIndex, 0) / annualRows.length
+      : coefficient;
   const averageIndex = calculateAverageContributionIndex(
     historicalIndex,
     historicalYears,
-    coefficient,
+    normalizedScheme === "employee" ? futureAverageIndex : coefficient,
     timeline.futureYears,
   );
   const retirementPreviousRow = series.find((row) => row.year === timeline.retirementPreviousYear);
@@ -146,10 +177,16 @@ export function calculateScenario(input) {
 
   return {
     ...timeline,
+    scheme: normalizedScheme,
+    personalContributionRate: schemeConfig.personalContributionRate,
+    employerContributionRate: schemeConfig.employerContributionRate,
     paymentMonths,
     annualRows,
     sumFutureWages,
+    sumContributionBases,
     futureContributionCost,
+    futureEmployerCost,
+    futureTotalContributionCost,
     futureAccountIncrease,
     retirementAccountBalance,
     personalAccountPension,
