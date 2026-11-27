@@ -10,6 +10,7 @@ const props = defineProps({
   historicalContributionProvided: { type: Boolean, default: false },
   dataInfo: { type: Object, default: () => ({}) },
   calcError: { type: String, default: null },
+  scheme: { type: String, default: "flexible" },
 });
 
 /**
@@ -99,16 +100,45 @@ const rows = computed(() => {
     },
     {
       key: "future-cost",
-      label: "未来累计缴费成本",
+      label: props.scheme === "employee" ? "未来个人缴费成本" : "未来累计缴费成本",
       value: result.futureContributionCost,
       unit: "元",
       format: "number",
       precision: 2,
       testId: "future-cost",
     },
+    ...(props.scheme === "employee"
+      ? [
+          {
+            key: "future-employer-cost",
+            label: "未来单位缴费成本",
+            value: result.futureEmployerCost,
+            unit: "元",
+            format: "number",
+            precision: 2,
+            testId: "future-employer-cost",
+          },
+          {
+            key: "future-total-cost",
+            label: "未来合计缴费成本",
+            value: result.futureTotalContributionCost,
+            unit: "元",
+            format: "number",
+            precision: 2,
+            testId: "future-total-cost",
+          },
+        ]
+      : []),
     {
       key: "total-investment",
-      label: props.historicalContributionProvided ? "累计投入" : "累计投入（仅未来成本）",
+      label:
+        props.scheme === "employee"
+          ? props.historicalContributionProvided
+            ? "个人累计投入"
+            : "个人累计投入（仅未来个人缴费）"
+          : props.historicalContributionProvided
+            ? "累计投入"
+            : "累计投入（仅未来成本）",
       value: result.totalInvestment,
       unit: "元",
       format: "number",
@@ -190,10 +220,14 @@ const rows = computed(() => {
       class="result-panel__note"
       data-testid="historical-cost-note"
     >
-      历史累计缴费金额未填写，回本年限与累计投入只含未来成本（未含历史投入）。
+      {{
+        scheme === "employee"
+          ? "历史个人缴费金额未填写，回本年限与个人累计投入只含未来个人缴费（未含历史投入）。"
+          : "历史累计缴费金额未填写，回本年限与累计投入只含未来成本（未含历史投入）。"
+      }}
     </p>
 
-    <ModelCaveats :data-info="dataInfo" />
+    <ModelCaveats :data-info="dataInfo" :scheme="scheme" />
   </section>
 
   <p v-else-if="!calcError" class="hint" data-testid="result-hint">填写完整参数后自动计算</p>

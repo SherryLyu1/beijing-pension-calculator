@@ -3,6 +3,7 @@ import { mount } from "@vue/test-utils";
 import ResultPanel from "../../src/components/ResultPanel.vue";
 import { calculateScenario } from "../../src/calculator/scenario.js";
 import goldenCase from "../fixtures/golden-case.json";
+import employeeCase from "../fixtures/employee-golden-case.json";
 
 const DATA_INFO = {
   version: "2025.1",
@@ -11,6 +12,7 @@ const DATA_INFO = {
 };
 
 const goldenResult = calculateScenario(goldenCase);
+const employeeResult = calculateScenario(employeeCase);
 
 /**
  * 挂载结果面板；默认使用黄金结果。
@@ -25,6 +27,7 @@ function mountPanel(overrides = {}) {
       historicalContributionProvided: true,
       dataInfo: DATA_INFO,
       calcError: null,
+      scheme: "flexible",
       ...overrides,
     },
   });
@@ -114,6 +117,18 @@ describe("ResultPanel", () => {
     expect(after.element).toBe(before);
     expect(after.text()).toContain("35.0 年");
     expect(after.text()).toContain("20.0 年");
+  });
+
+  it("shows split personal and employer costs in employee mode", () => {
+    const wrapper = mountPanel({ scheme: "employee", result: employeeResult });
+
+    expect(wrapper.get('[data-testid="total-pension"]').text()).toContain("10,182.55");
+    expect(wrapper.get('[data-testid="future-cost"]').text()).toContain("376,368.83 元");
+    expect(wrapper.get('[data-testid="future-employer-cost"]').text()).toContain("752,737.67 元");
+    expect(wrapper.get('[data-testid="future-total-cost"]').text()).toContain("1,129,106.50 元");
+    expect(wrapper.get('[data-testid="total-investment"]').text()).toContain("456,368.83 元");
+    expect(wrapper.text()).toContain("个人累计投入");
+    expect(wrapper.get('[data-testid="model-caveats"]').text()).toContain("单位缴费");
   });
 
   it("flags payback and total investment as excluding historical cost", () => {

@@ -4,6 +4,7 @@ import SourceCitation from "./SourceCitation.vue";
 
 const props = defineProps({
   dataInfo: { type: Object, default: () => ({}) },
+  scheme: { type: String, default: "flexible" },
 });
 
 /** dataInfo 可能为 null（外部直接调用或数据未加载），统一回退为空对象。 */
@@ -25,7 +26,18 @@ const lastVerifiedText = computed(() => info.value.lastVerified ?? "—");
         {{ lastVerifiedText }}。数据来源
         <SourceCitation source-id="S04" prefix="" />、<SourceCitation source-id="S05" prefix="" />。
       </li>
-      <li>
+      <li v-if="scheme === 'employee'">
+        职工模式：个人缴费 8%、单位缴费 16%，仅个人 8% 进入个人账户；单位缴费不参与个人回本（依据
+        <SourceCitation source-id="S01" prefix="" />、<SourceCitation
+          source-id="S03"
+          prefix=""
+        />）。
+      </li>
+      <li v-if="scheme === 'employee'">
+        个人账户新增按缴费基数（封顶后的本人工资）的 8% 计入（依据
+        <SourceCitation source-id="S01" prefix="" />）。
+      </li>
+      <li v-else>
         个人账户新增按缴费基数（缴费口径社平工资 × K）的 8% 计入，随 K 变化（依据
         <SourceCitation source-id="S01" prefix="" />、<SourceCitation
           source-id="S03"

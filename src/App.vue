@@ -567,6 +567,7 @@ const derivedRows = computed(() => [
         :historical-contribution-provided="historicalContributionProvided"
         :data-info="dataInfo"
         :calc-error="calcError"
+        :scheme="inputs.scheme"
       />
 
       <AnnualDetailTable
