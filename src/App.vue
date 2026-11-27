@@ -7,6 +7,7 @@ import ResultPanel from "./components/ResultPanel.vue";
 import DataAssumptionsPage from "./components/DataAssumptionsPage.vue";
 import SourcesPage from "./components/SourcesPage.vue";
 import FormulaNotes from "./components/FormulaNotes.vue";
+import AnnualDetailTable from "./components/AnnualDetailTable.vue";
 import { MODEL_CONFIG } from "./config/modelConfig.js";
 import { WAGE_DATA } from "./data/wageData.js";
 
@@ -509,6 +510,12 @@ const derivedRows = computed(() => [
         :historical-contribution-provided="historicalContributionProvided"
         :data-info="dataInfo"
         :calc-error="calcError"
+      />
+
+      <AnnualDetailTable
+        v-if="result"
+        :rows="result.annualRows"
+        :coefficient="inputs.coefficient"
       />
 
       <FormulaNotes />

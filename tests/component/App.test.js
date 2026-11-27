@@ -87,6 +87,8 @@ describe("App", () => {
 
     expect(wrapper.find('[data-testid="result-summary"]').exists()).toBe(true);
     expect(totalPensionValue(wrapper)).toBeGreaterThan(0);
+    expect(wrapper.find('[data-testid="annual-detail"]').exists()).toBe(true);
+    expect(wrapper.findAll('[data-testid^="annual-row-"]')).toHaveLength(25);
   });
 
   it("increases the total pension when the contribution coefficient rises", async () => {
