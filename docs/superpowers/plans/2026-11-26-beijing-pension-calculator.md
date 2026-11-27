@@ -2034,6 +2034,8 @@ git commit -m "ci: enable coverage thresholds"
 使用 zod 4.x；`safeParse` 和 `error.issues` 的用法与计划代码一致。
 
 > **实际落地（commits `76c0590` + `5b58a2a` + `edd226a`）：** 返回结构扩展为 `{ ok, errors, issues: [{ path, message }], value }`，便于字段级错误展示；zod 使用 `zhCN` 本地化；新增「出生年份不能晚于当前年份」「当前年龄不能小于 16 岁」校验，并保证这种情况只产生一条错误；schema 失败时仍收集可计算的年龄交叉错误（例如退休年龄 35 同时提示「退休年龄必须大于当前年龄」）；交叉错误全部收集，不再遇到第一条就返回。测试以 `tests/unit/validation.test.js` 为准，上面的参考代码只用于说明需求。
+>
+> **后续补漏（commit `e93b7b1`）：** 按规格 10.1/10.7 补上 `startContributionYear` 校验——必须是整数、不能晚于当前年份（阻塞）；早于出生年份或历史年限明显超过开始缴费至今的可用年限时只给非阻塞提示（`warnings`），界面用黄色 `validation-warnings` banner 展示，不阻止测算。
 
 - [ ] **Step 1: 写失败测试**
 
@@ -2313,6 +2315,10 @@ git commit -m "feat: add local storage and import/export"
 - 内置数据无编辑/删除按钮。
 - 数据过期（当前年份 − 截止年份 ≥ 2）显示警示。
 - 测试：只读表无 edit 按钮；覆盖后标识出现；删除后恢复。
+
+> **实际落地（commits `18dba66` + `1d0ff28`）：** 四个组件完成；只读工资表显示双口径、官方来源链接、更新时间与来源标识；高级覆盖默认折叠、勾选二次确认后才能保存，重复年份/空值/非整数年份均拦截；`wageOverrides` 走既有 watcher 持久化，不保存预测值。审查后修复：单口径覆盖时按「缴费 / 待遇」分别显示来源标识，避免把另一口径的内置值误标成用户覆盖；未勾确认时按 Enter 不再提交；单口径覆盖列表不再显示「— 元/月」。
+>
+> **说明：** 原计划的两个审查子代理因 API 余额不足（402）中断，Task 13 改由主会话人工审查；311 个测试、lint、format、build 全部通过。数据页当前只展示内置记录与覆盖记录，预测/近似标识组件已就绪，年度序列中的 forecast/approximate 展示留给 Task 15。
 
 **Commit:** `feat: add data assumptions page and overrides`
 
