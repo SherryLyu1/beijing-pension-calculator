@@ -31,6 +31,7 @@ describe("validateInputs", () => {
     expect(result.ok).toBe(true);
     expect(result.errors).toEqual([]);
     expect(result.issues).toEqual([]);
+    expect(result.warnings).toEqual([]);
     expect(result.value).toEqual(valid);
   });
 
@@ -213,6 +214,62 @@ describe("validateInputs", () => {
       expect(validateInputs({ ...valid, [field]: Number.NaN }).ok).toBe(false);
     },
   );
+
+  it("rejects a start contribution year later than the current year", () => {
+    const result = validateInputs({ ...valid, startContributionYear: 2027 });
+
+    expect(result.ok).toBe(false);
+    expect(result.issues).toHaveLength(1);
+    expect(result.issues[0].path).toEqual(["startContributionYear"]);
+    expect(result.issues[0].message).toContain("不能晚于当前年份");
+  });
+
+  it("rejects a non-integer start contribution year", () => {
+    const result = validateInputs({ ...valid, startContributionYear: 2020.5 });
+
+    expect(result.ok).toBe(false);
+    expect(result.issues[0].path).toEqual(["startContributionYear"]);
+  });
+
+  it("warns when the start contribution year is before the birth year", () => {
+    const result = validateInputs({ ...valid, startContributionYear: 1980 });
+
+    expect(result.ok).toBe(true);
+    expect(result.issues).toEqual([]);
+    expect(result.warnings).toHaveLength(1);
+    expect(result.warnings[0].path).toEqual(["startContributionYear"]);
+    expect(result.warnings[0].message).toContain("早于出生年份");
+  });
+
+  it("warns when historical years exceed the available window", () => {
+    const result = validateInputs({
+      ...valid,
+      startContributionYear: 2020,
+      historicalYears: 10,
+    });
+
+    expect(result.ok).toBe(true);
+    expect(result.warnings).toHaveLength(1);
+    expect(result.warnings[0].message).toContain("超过开始缴费年份至今");
+  });
+
+  it("allows historical years within the available window plus the current year", () => {
+    const result = validateInputs({
+      ...valid,
+      startContributionYear: 2020,
+      historicalYears: 7,
+    });
+
+    expect(result.ok).toBe(true);
+    expect(result.warnings).toEqual([]);
+  });
+
+  it("does not warn when the start contribution year is absent", () => {
+    const result = validateInputs(valid);
+
+    expect(result.ok).toBe(true);
+    expect(result.warnings).toEqual([]);
+  });
 
   it("rejects Infinity in a numeric field", () => {
     const result = validateInputs({ ...valid, accountBalance: Infinity });

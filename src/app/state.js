@@ -135,6 +135,9 @@ export function createAppState({ currentYear = new Date().getFullYear() } = {}) 
     }),
   );
 
+  /** 非阻塞提示；不影响计算，只在界面单独展示。 */
+  const validationWarnings = computed(() => validation.value.warnings ?? []);
+
   /** 按字段路径取第一条错误信息，供字段级提示使用。 */
   const errorsByPath = computed(() => {
     const map = {};
@@ -357,6 +360,7 @@ export function createAppState({ currentYear = new Date().getFullYear() } = {}) 
     calcError,
     dataInfo,
     validation,
+    validationWarnings,
     errorsByPath,
     fieldError,
     markTouched,

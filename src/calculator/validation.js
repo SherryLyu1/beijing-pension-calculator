@@ -5,6 +5,7 @@ z.config(z.locales.zhCN());
 
 const inputSchema = z.object({
   birthYear: z.number().int(),
+  startContributionYear: z.number().int().nullish(),
   retirementAge: z
     .number()
     .int()
@@ -27,7 +28,13 @@ const inputSchema = z.object({
  * - 出生年份不能晚于当前年份；
  * - 当前年龄（currentYear - birthYear）不能小于 16 岁；
  * - 退休年龄必须大于当前年龄；
- * - 预期寿命必须大于等于退休年龄。
+ * - 预期寿命必须大于等于退休年龄；
+ * - 开始缴费年份不能晚于当前年份（阻塞）。
+ *
+ * 非阻塞提示（warnings）：
+ * - 开始缴费年份早于出生年份；
+ * - 历史缴费年限明显超过「开始缴费年份至今」的可用年限。
+ * 规格 10.7 要求这类矛盾只提示、不自动修改用户输入，也不阻止测算。
  *
  * 年龄相关字段均为有限数值时，即使 schema 校验失败（例如退休年龄 35 低于
  * 40 岁下限），也会同时收集跨字段错误，让界面能提示“退休年龄必须大于当前年龄”
@@ -37,9 +44,9 @@ const inputSchema = z.object({
  * 因此当前年龄必然小于 70，该分支不可达。
  *
  * @param {object} input 待校验的测算输入；未知字段（如 wageData、overrides）会被保留到 value。
- * @returns {{ ok: true, errors: string[], issues: [], value: object }
+ * @returns {{ ok: true, errors: string[], issues: [], warnings: Array<{ path: string[], message: string }>, value: object }
  *   | { ok: false, errors: string[], issues: Array<{ path: Array<string|number>, message: string }>,
- *   value: null }}
+ *   warnings: Array<{ path: string[], message: string }>, value: null }}
  *   成功时 value 为原始输入与解析后数据的合并（含 historicalContribution 默认值 0）；
  *   失败时 errors 为消息列表，issues 提供字段路径与消息，value 为 null。
  */
@@ -47,10 +54,14 @@ export function validateInputs(input) {
   const parsed = inputSchema.safeParse(input);
   const data = parsed.success ? parsed.data : input;
   const issues = [];
+  const warnings = [];
 
   if (hasNumericAgeFields(data)) {
     issues.push(...collectAgeCrossFieldIssues(data));
   }
+  const startYearChecks = collectStartContributionYearChecks(data);
+  issues.push(...startYearChecks.errors);
+  warnings.push(...startYearChecks.warnings);
 
   if (!parsed.success) {
     issues.push(
@@ -63,6 +74,7 @@ export function validateInputs(input) {
       ok: false,
       errors: issues.map((issue) => issue.message),
       issues,
+      warnings,
       value: null,
     };
   }
@@ -72,11 +84,65 @@ export function validateInputs(input) {
       ok: false,
       errors: issues.map((issue) => issue.message),
       issues,
+      warnings,
       value: null,
     };
   }
 
-  return { ok: true, errors: [], issues: [], value: { ...input, ...parsed.data } };
+  return { ok: true, errors: [], issues: [], warnings, value: { ...input, ...parsed.data } };
+}
+
+/**
+ * 校验开始缴费年份，并给出与历史年限不一致的非阻塞提示。
+ *
+ * 开始缴费年份是可选字段；只有它是有限数值时才检查。历史上限留 1 年余量，
+ * 允许当前年份已经缴过一部分，避免把 2020 年开始、当前 2026 年、历史 7 年
+ * 这类合理输入误报为矛盾。
+ *
+ * @param {object} data 解析后数据或原始输入。
+ * @returns {{ errors: Array<{ path: string[], message: string }>,
+ *   warnings: Array<{ path: string[], message: string }> }} 错误与提示。
+ */
+function collectStartContributionYearChecks(data) {
+  const errors = [];
+  const warnings = [];
+  if (data === null || typeof data !== "object") {
+    return { errors, warnings };
+  }
+
+  const { startContributionYear, birthYear, historicalYears, currentYear } = data;
+  if (!Number.isFinite(startContributionYear)) {
+    return { errors, warnings };
+  }
+
+  if (Number.isFinite(currentYear) && startContributionYear > currentYear) {
+    errors.push({
+      path: ["startContributionYear"],
+      message: "开始缴费年份不能晚于当前年份",
+    });
+    return { errors, warnings };
+  }
+
+  if (Number.isFinite(birthYear) && birthYear <= currentYear && startContributionYear < birthYear) {
+    warnings.push({
+      path: ["startContributionYear"],
+      message: "开始缴费年份早于出生年份，请核对",
+    });
+    return { errors, warnings };
+  }
+
+  if (
+    Number.isFinite(historicalYears) &&
+    Number.isFinite(currentYear) &&
+    historicalYears > currentYear - startContributionYear + 1
+  ) {
+    warnings.push({
+      path: ["startContributionYear"],
+      message: `历史缴费年限 ${historicalYears} 年超过开始缴费年份至今的可用年限，请核对`,
+    });
+  }
+
+  return { errors, warnings };
 }
 
 /**

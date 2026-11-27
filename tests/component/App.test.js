@@ -218,6 +218,29 @@ describe("App", () => {
     expect(retirementIssues[0].text()).toContain("退休年龄必须大于当前年龄");
   });
 
+  it("shows a non-blocking start-year consistency warning", async () => {
+    const wrapper = mount(App);
+    await fillValidInputs(wrapper);
+    await setInput(wrapper, "start-contribution-year", 2020);
+    await nextTick();
+
+    const warning = wrapper.get('[data-testid="validation-warnings"]');
+    expect(warning.text()).toContain("超过开始缴费年份至今");
+    expect(wrapper.find('[data-testid="validation-banner"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="result-summary"]').exists()).toBe(true);
+  });
+
+  it("rejects a start contribution year later than the current year", async () => {
+    const wrapper = mount(App);
+    await fillValidInputs(wrapper);
+    await setInput(wrapper, "start-contribution-year", 2027);
+    await nextTick();
+
+    expect(wrapper.get("#start-contribution-year").attributes("aria-invalid")).toBe("true");
+    expect(wrapper.text()).toContain("开始缴费年份不能晚于当前年份");
+    expect(wrapper.find('[data-testid="result-summary"]').exists()).toBe(false);
+  });
+
   it("shows persisted invalid inputs as touched after reload", async () => {
     seedState({ ...VALID_INPUTS, retirementAge: 35 });
 

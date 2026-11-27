@@ -62,6 +62,16 @@ describe("createAppState", () => {
     });
   });
 
+  it("exposes start-year warnings without blocking the calculation", () => {
+    const state = createAppState({ currentYear: 2026 });
+    fillValid(state, { startContributionYear: 2020, historicalYears: 10 });
+
+    expect(state.validation.value.ok).toBe(true);
+    expect(state.validationWarnings.value).toHaveLength(1);
+    expect(state.validationWarnings.value[0].message).toContain("超过开始缴费年份至今");
+    expect(state.result.value).not.toBeNull();
+  });
+
   it("gates field errors on touched", () => {
     const state = createAppState({ currentYear: 2026 });
     fillValid(state);

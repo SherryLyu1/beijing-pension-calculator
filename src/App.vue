@@ -20,6 +20,7 @@ const {
   calcError,
   dataInfo,
   validation,
+  validationWarnings,
   fieldError,
   markTouched,
   currentAge,
@@ -88,6 +89,9 @@ const bannerIssues = computed(() => {
 });
 
 const showValidationBanner = computed(() => !validation.value.ok && bannerIssues.value.length > 0);
+const showValidationWarnings = computed(
+  () => validation.value.ok && validationWarnings.value.length > 0,
+);
 
 const fixedRates = computed(() => ({
   contribution: Math.round(MODEL_CONFIG.flexibleEmploymentContributionRate * 100),
@@ -244,6 +248,20 @@ const derivedRows = computed(() => [
         </ul>
       </div>
 
+      <div
+        v-if="showValidationWarnings"
+        class="alert alert--warning"
+        data-testid="validation-warnings"
+        role="status"
+      >
+        <p class="alert__title">请核对以下信息（不影响测算）：</p>
+        <ul class="alert__list">
+          <li v-for="(warning, index) in validationWarnings" :key="index">
+            {{ warning.message }}
+          </li>
+        </ul>
+      </div>
+
       <div v-if="storageError" class="alert alert--error" data-testid="storage-error" role="alert">
         本地保存失败：{{ storageError }}
       </div>
@@ -274,6 +292,7 @@ const derivedRows = computed(() => [
             unit="年"
             tag="可选"
             description="仅用于参保经历核对，不参与测算结果。"
+            :error="inputError('startContributionYear')"
             :min="1900"
             :max="2100"
             :step="1"
