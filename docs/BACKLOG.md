@@ -1,4 +1,7 @@
-# 产品与工程卡片池
+# 产品与工程卡片池（详情库）
+
+> 本文件只保留卡片详情与验收标准，不记录状态。
+> 当前状态、迭代历史和下一步见 [`docs/backlog/CARDS.md`](backlog/CARDS.md)；操作规则见 [`docs/backlog/MANUAL.md`](backlog/MANUAL.md)。
 
 最后更新：2026-11-28 · 当前版本：1.1.0
 
