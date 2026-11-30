@@ -84,11 +84,10 @@ describe("policySources", () => {
     }
   });
 
-  it("uses the same last-verified date as the built-in wage data", () => {
-    expect(POLICY_SOURCES_LAST_VERIFIED).toBe(WAGE_DATA_LAST_VERIFIED);
-    for (const source of POLICY_SOURCES) {
-      expect(source.lastVerified).toBe(WAGE_DATA_LAST_VERIFIED);
-    }
+  it("keeps data sources S04/S05 in sync with the built-in wage data", () => {
+    expect(getPolicySource("S04").lastVerified).toBe(WAGE_DATA_LAST_VERIFIED);
+    expect(getPolicySource("S05").lastVerified).toBe(WAGE_DATA_LAST_VERIFIED);
+    expect(POLICY_SOURCES_LAST_VERIFIED).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 
   it("is frozen and resolves known ids only", () => {

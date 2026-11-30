@@ -94,9 +94,9 @@ describe("DataAssumptionsPage", () => {
 
   it("does not label a missing series as built-in for an override-only year", () => {
     const wrapper = mountPage({
-      overrides: [{ year: 2026, contributionWage: 13000, updatedAt: "2026-11-26T00:00:00.000Z" }],
+      overrides: [{ year: 2027, contributionWage: 13000, updatedAt: "2026-11-26T00:00:00.000Z" }],
     });
-    const row = wrapper.get('[data-testid="wage-data-row-2026"]');
+    const row = wrapper.get('[data-testid="wage-data-row-2027"]');
 
     expect(row.findAll(".data-source-badge").map((badge) => badge.text())).toEqual(["用户覆盖"]);
     expect(row.text()).not.toContain("内置官方");

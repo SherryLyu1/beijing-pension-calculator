@@ -142,7 +142,7 @@ describe("App", () => {
     await nextTick();
     expect(wrapper.get("#panel-data").attributes("style") ?? "").not.toContain("display: none");
     expect(wrapper.get("#panel-calc").attributes("style")).toContain("display: none");
-    expect(wrapper.text()).toContain("2025.1");
+    expect(wrapper.text()).toContain("2026.1");
     expect(wrapper.text()).toContain("2025");
     expect(wrapper.find('[data-testid="wage-data-table"]').exists()).toBe(true);
     expect(wrapper.text()).toContain("高级：覆盖某一年数据（用于假设分析）");

@@ -59,9 +59,9 @@ describe("createAppState", () => {
     expect(state.retirementYear.value).toBeNull();
     expect(state.historicalContributionProvided.value).toBe(false);
     expect(state.dataInfo).toEqual({
-      version: "2025.1",
-      cutoff: 2025,
-      lastVerified: "2026-11-26",
+      version: "2026.1",
+      cutoff: 2026,
+      lastVerified: "2026-11-30",
     });
   });
 
