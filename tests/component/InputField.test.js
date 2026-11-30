@@ -70,4 +70,18 @@ describe("InputField", () => {
     expect(wrapper.get("label").text()).toContain("*");
     expect(wrapper.get("label").text()).toContain("（必填）");
   });
+
+  it("links help text through aria-describedby", () => {
+    const wrapper = mountField({ helpId: "test-field-help" });
+
+    expect(wrapper.get("input").attributes("aria-describedby")).toBe("test-field-help");
+  });
+
+  it("combines error and help ids in aria-describedby", () => {
+    const wrapper = mountField({ error: "请输入出生年份", helpId: "test-field-help" });
+
+    expect(wrapper.get("input").attributes("aria-describedby")).toBe(
+      "test-field-error test-field-help",
+    );
+  });
 });

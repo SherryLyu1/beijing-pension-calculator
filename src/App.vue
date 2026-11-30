@@ -386,7 +386,11 @@ const derivedRows = computed(() => [
               :step="1"
               @update:model-value="(value) => updateInput('retirementAge', value)"
             />
-            <FieldHelp summary="怎么确定退休年龄？" test-id="retirement-age-help">
+            <FieldHelp
+              id="retirement-age-help"
+              summary="怎么确定退休年龄？"
+              test-id="retirement-age-help"
+            >
               <p>
                 职工按本人性别、岗位类别、出生年份和渐进式延迟退休政策确定；灵活就业按参保身份和北京现行规定确定。本工具不自动判定，请按单位人事、12333
                 或社保经办机构的答复，输入 40–70 的整数年龄。
@@ -461,7 +465,11 @@ const derivedRows = computed(() => [
               :step="0.01"
               @update:model-value="(value) => updateInput('accountBalance', value)"
             />
-            <FieldHelp summary="怎么查个人账户余额？" test-id="account-balance-help">
+            <FieldHelp
+              id="account-balance-help"
+              summary="怎么查个人账户余额？"
+              test-id="account-balance-help"
+            >
               <p>
                 这里填个人权益记录单里的「个人账户储存额」，不是银行卡余额，也不是单位缴费总额。可通过以下官方渠道查询：
               </p>
