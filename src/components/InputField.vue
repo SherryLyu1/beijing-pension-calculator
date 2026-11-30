@@ -15,6 +15,8 @@ const props = defineProps({
   max: { type: [String, Number], default: undefined },
   displayScale: { type: Number, default: 1 },
   required: { type: Boolean, default: false },
+  /** 字段帮助 details 的 id，用于 aria-describedby。 */
+  helpId: { type: String, default: "" },
 });
 
 const emit = defineEmits(["update:modelValue"]);
@@ -30,6 +32,18 @@ const displayValue = computed(() => {
 });
 
 const errorId = computed(() => `${props.id}-error`);
+
+/** 错误与字段帮助共用一个 aria-describedby，顺序固定为错误在前。 */
+const describedBy = computed(() => {
+  const ids = [];
+  if (props.error) {
+    ids.push(errorId.value);
+  }
+  if (props.helpId) {
+    ids.push(props.helpId);
+  }
+  return ids.length > 0 ? ids.join(" ") : undefined;
+});
 
 /**
  * 输入事件：空值与非法数字统一转为 null，避免把 NaN 写进状态。
@@ -74,7 +88,7 @@ function onInput(event) {
         :max="max"
         :required="required"
         :aria-invalid="error ? 'true' : 'false'"
-        :aria-describedby="error ? errorId : undefined"
+        :aria-describedby="describedBy"
         @input="onInput"
       />
       <span v-if="unit" class="input-field__unit">{{ unit }}</span>
