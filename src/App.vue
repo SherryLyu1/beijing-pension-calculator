@@ -9,8 +9,11 @@ import SourcesPage from "./components/SourcesPage.vue";
 import FormulaNotes from "./components/FormulaNotes.vue";
 import AnnualDetailTable from "./components/AnnualDetailTable.vue";
 import SchemeSelector from "./components/SchemeSelector.vue";
+import FieldHelp from "./components/FieldHelp.vue";
+import SourceCitation from "./components/SourceCitation.vue";
 import { MODEL_CONFIG } from "./config/modelConfig.js";
 import { getSchemeConfig } from "./config/schemeConfig.js";
+import { getPolicySource } from "./config/policySources.js";
 
 const {
   currentYear,
@@ -101,6 +104,11 @@ const showValidationBanner = computed(() => !validation.value.ok && bannerIssues
 const showValidationWarnings = computed(
   () => validation.value.ok && validationWarnings.value.length > 0,
 );
+
+const queryLinks = {
+  social: getPolicySource("S06"),
+  beijing: getPolicySource("S07"),
+};
 
 const fixedRates = computed(() => {
   const config = getSchemeConfig(inputs.scheme);
@@ -347,18 +355,33 @@ const derivedRows = computed(() => [
             :step="1"
             @update:model-value="(value) => updateInput('startContributionYear', value)"
           />
-          <InputField
-            id="retirement-age"
-            label="退休年龄"
-            :model-value="inputs.retirementAge"
-            unit="岁"
-            :error="inputError('retirementAge')"
-            required
-            :min="40"
-            :max="70"
-            :step="1"
-            @update:model-value="(value) => updateInput('retirementAge', value)"
-          />
+          <div class="field-with-help">
+            <InputField
+              id="retirement-age"
+              label="退休年龄"
+              :model-value="inputs.retirementAge"
+              unit="岁"
+              :error="inputError('retirementAge')"
+              required
+              :min="40"
+              :max="70"
+              :step="1"
+              @update:model-value="(value) => updateInput('retirementAge', value)"
+            />
+            <FieldHelp summary="怎么确定退休年龄？" test-id="retirement-age-help">
+              <p>
+                职工按本人性别、岗位类别、出生年份和渐进式延迟退休政策确定；灵活就业按参保身份和北京现行规定确定。本工具不自动判定，请按单位人事、12333
+                或社保经办机构的答复，输入 40–70 的整数年龄。
+              </p>
+              <p>
+                政策依据：<SourceCitation source-id="S02" />。查询入口：
+                <a :href="queryLinks.beijing.url" target="_blank" rel="noopener noreferrer">
+                  北京市人社局
+                </a>
+                、12333 服务热线或各区社保经办机构。
+              </p>
+            </FieldHelp>
+          </div>
           <InputField
             id="life-expectancy"
             label="预期寿命"
@@ -408,17 +431,41 @@ const derivedRows = computed(() => [
             :step="0.01"
             @update:model-value="(value) => updateInput('historicalIndex', value)"
           />
-          <InputField
-            id="account-balance"
-            label="当前个人账户累计余额"
-            :model-value="inputs.accountBalance"
-            unit="元"
-            :error="inputError('accountBalance')"
-            required
-            :min="0"
-            :step="0.01"
-            @update:model-value="(value) => updateInput('accountBalance', value)"
-          />
+          <div class="field-with-help">
+            <InputField
+              id="account-balance"
+              label="当前个人账户累计余额"
+              :model-value="inputs.accountBalance"
+              unit="元"
+              :error="inputError('accountBalance')"
+              required
+              :min="0"
+              :step="0.01"
+              @update:model-value="(value) => updateInput('accountBalance', value)"
+            />
+            <FieldHelp summary="怎么查个人账户余额？" test-id="account-balance-help">
+              <p>
+                这里填个人权益记录单里的「个人账户储存额」，不是银行卡余额，也不是单位缴费总额。可通过以下官方渠道查询：
+              </p>
+              <p>
+                <a :href="queryLinks.social.url" target="_blank" rel="noopener noreferrer">
+                  国家社会保险公共服务平台
+                </a>
+                、
+                <a :href="queryLinks.beijing.url" target="_blank" rel="noopener noreferrer">
+                  北京市人社局
+                </a>
+                、北京人社 APP / 12333 服务热线，或各区社保经办机构。
+              </p>
+              <p>
+                查询入口说明见
+                <SourceCitation source-id="S06" prefix="" />、<SourceCitation
+                  source-id="S07"
+                  prefix=""
+                />。
+              </p>
+            </FieldHelp>
+          </div>
           <InputField
             id="historical-contribution"
             :label="inputs.scheme === 'employee' ? '历史个人累计缴费金额' : '历史累计缴费金额'"

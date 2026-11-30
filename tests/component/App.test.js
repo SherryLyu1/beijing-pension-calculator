@@ -77,6 +77,21 @@ describe("App", () => {
     expect(wrapper.find('[data-testid="validation-banner"]').exists()).toBe(false);
   });
 
+  it("shows query guidance for retirement age and account balance", () => {
+    const wrapper = mount(App);
+    const retirementHelp = wrapper.get('[data-testid="retirement-age-help"]');
+    const accountHelp = wrapper.get('[data-testid="account-balance-help"]');
+
+    expect(retirementHelp.text()).toContain("怎么确定退休年龄");
+    expect(retirementHelp.text()).toContain("12333");
+    expect(accountHelp.text()).toContain("个人账户储存额");
+    expect(accountHelp.text()).toContain("不是银行卡余额");
+
+    const links = accountHelp.findAll("a");
+    expect(links.some((link) => link.attributes("href").includes("si.12333.gov.cn"))).toBe(true);
+    expect(links.some((link) => link.attributes("href").includes("rsj.beijing.gov.cn"))).toBe(true);
+  });
+
   it("switches to employee inputs and hides K", async () => {
     const wrapper = mount(App);
     await wrapper.get('[data-testid="scheme-employee"]').setValue(true);
