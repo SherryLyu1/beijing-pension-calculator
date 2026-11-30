@@ -9,6 +9,7 @@ import SourcesPage from "./components/SourcesPage.vue";
 import FormulaNotes from "./components/FormulaNotes.vue";
 import AnnualDetailTable from "./components/AnnualDetailTable.vue";
 import SchemeSelector from "./components/SchemeSelector.vue";
+import HeroPanel from "./components/HeroPanel.vue";
 import FieldHelp from "./components/FieldHelp.vue";
 import SourceCitation from "./components/SourceCitation.vue";
 import { MODEL_CONFIG } from "./config/modelConfig.js";
@@ -109,6 +110,21 @@ const queryLinks = {
   social: getPolicySource("S06"),
   beijing: getPolicySource("S07"),
 };
+
+/**
+ * 首屏 CTA：滚动到第一个输入并聚焦。
+ *
+ * @returns {void}
+ */
+function focusFirstInput() {
+  const input = document.getElementById("birth-year");
+  if (!input) {
+    return;
+  }
+  const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+  input.scrollIntoView?.({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
+  input.focus({ preventScroll: true });
+}
 
 const fixedRates = computed(() => {
   const config = getSchemeConfig(inputs.scheme);
@@ -291,6 +307,8 @@ const derivedRows = computed(() => [
       tabindex="0"
       aria-labelledby="tab-calc"
     >
+      <HeroPanel @start="focusFirstInput" />
+
       <div
         v-if="showValidationBanner"
         class="alert alert--error"
