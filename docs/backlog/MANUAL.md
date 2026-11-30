@@ -367,7 +367,67 @@ DATA-2026, ENV-001          # 硬依赖两张卡
 **Q：以后用 GitHub Issues 怎么办？**
 `CARDS.md` 保留为索引和内容入口；状态可以迁到 GitHub Projects。迁移时保留卡片 ID 和迭代历史链接，避免断档。
 
-## 13. 旧文档处理
+## 13. 迭代分支与 main 保护
+
+### 13.1 原则
+
+- `main` 只代表当前可用/已部署版本；
+- 迭代开发在 `iter/<迭代 ID>` 分支上进行；
+- 迭代结束、验收通过后，才合并回 `main`；
+- 不在迭代中途直接改 `main`，避免未完成功能影响线上。
+
+### 13.2 命名
+
+```text
+iter/2026-11-30-01
+```
+
+与迭代目录 ID 一致。
+
+### 13.3 流程
+
+```bash
+# 从当前 main 开迭代分支
+git switch main
+git pull
+git switch -c iter/2026-11-30-01
+
+# 开发、提交
+git add ...
+git commit -m "feat(CARD-ID): ..."
+
+# 需要远程备份/CI 时推送分支
+git push -u origin iter/2026-11-30-01
+
+# 在 GitHub 开 Draft PR，base=main，compare=iter/...
+# PR 触发 CI；main 不变，Pages 不部署
+
+# 迭代验收后合并
+git switch main
+git merge --ff-only iter/2026-11-30-01
+git push origin main
+
+# 删除迭代分支（可选，保留 PR 记录）
+git branch -d iter/2026-11-30-01
+git push origin --delete iter/2026-11-30-01
+```
+
+### 13.4 推送节奏
+
+- commit 可以频繁；
+- push 按检查点：一张卡完成、当天结束、需要 CI；
+- `main` 只在迭代收尾/发布时更新；
+- 纯文档状态更新跟代码一起推，不单独触发 Pages。
+
+### 13.5 验收
+
+- [ ] 迭代分支从 main 创建；
+- [ ] Draft PR 的 base 是 main；
+- [ ] CI 在 PR 上跑；
+- [ ] main 在迭代期间没有新提交；
+- [ ] 合并前完成 QA-001/验收清单。
+
+## 14. 旧文档处理
 
 - `docs/BACKLOG.md`：继续作为卡片详情库。
 - `docs/archive/BACKLOG_TRACKER_2026-11-28.md`：旧追踪文档，只读归档；不再作为状态源。
