@@ -1,8 +1,13 @@
+import { WAGE_DATA_LAST_VERIFIED } from "../data/wageData.js";
+
 /**
  * 政策与数据来源清单（规格附录 A）。
  *
  * 所有官方 URL 集中在本文件，组件不得硬编码政策链接。
- * lastVerified 与内置工资数据的核验日期保持一致。
+ *
+ * POLICY_SOURCES_LAST_VERIFIED 是“全量来源”的默认核验日期。
+ * S04/S05 是内置工资数据的直接来源，单独使用 WAGE_DATA_LAST_VERIFIED，
+ * 这样数据更新时来源日期自动跟随，不需要维护第二份日期。
  */
 export const POLICY_SOURCES_LAST_VERIFIED = "2026-11-26";
 
@@ -47,7 +52,7 @@ export const POLICY_SOURCES = Object.freeze([
     date: "2026-11-03",
     purpose: "2026 年北京市养老金计发基数 12170 元/月",
     url: "https://www.beijing.gov.cn/zhengce/zhengcefagui/202611/t20261125_4958114.html",
-    lastVerified: "2026-11-30",
+    lastVerified: WAGE_DATA_LAST_VERIFIED,
   }),
   Object.freeze({
     id: "S05",
@@ -57,7 +62,7 @@ export const POLICY_SOURCES = Object.freeze([
     date: "2026-08-20",
     purpose: "2026 年度缴费基数上限 36348 元、下限 7270 元；全口径社平约 12116 元/月",
     url: "https://rsj.beijing.gov.cn/xxgk/2024zcwj/202608/t20260821_4831461.html",
-    lastVerified: "2026-11-30",
+    lastVerified: WAGE_DATA_LAST_VERIFIED,
   }),
   Object.freeze({
     id: "S06",
