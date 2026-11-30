@@ -91,13 +91,17 @@
   2. 查询关键词（如「个人权益记录单」「个人账户储存额」）；
   3. 兜底渠道（12333、社保经办机构）。
 - **方案**：
-  - 新增 `src/config/queryGuides.js`，每条包含 `id`、`title`、`what`、`keywords`、`entrySourceIds`、`fallback`、`lastVerified`；
+  - 新增 `src/config/queryGuides.js`，每条包含 `id`、`title`、`what`、`keywords`、`entrySourceIds`、`channels`、`fallback`、`lastVerified`；
+  - `channels` 支持四类：官网（S06/S07）、微信（搜索「京通」/「北京人社」）、支付宝（市民中心 → 社保）、电话（12333）；
   - 新增通用 `QueryGuide.vue`，渲染「打开官方入口」「复制查询词」「最后核验日期」「入口失效反馈」；
+  - 微信/支付宝只给**渠道名 + 搜索关键词**，不放二维码、不依赖小程序深链，避免失效；
+  - 第三方入口必须标注「第三方入口，数据以官方为准」；
   - 组件只读配置，不在组件里写 URL 或长步骤；
   - 入口失效反馈链接到 GitHub issue 模板（无后端）。
 - **验收**：
   - 修改查询指引只需改 `queryGuides.js`，不改 Vue 组件；
-  - 所有入口来源通过 `policySources.js` 解析；
+  - 所有官网入口通过 `policySources.js` 解析；
+  - 微信/支付宝渠道以搜索词呈现，无二维码/深链；
   - 复制关键词在桌面/移动端可用，并有 fallback；
   - 页面显示最后核验日期和「以官方为准」提示；
   - 数据测试校验每条 guide 的 source id 可解析。
