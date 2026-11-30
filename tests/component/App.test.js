@@ -77,6 +77,21 @@ describe("App", () => {
     expect(wrapper.find('[data-testid="validation-banner"]').exists()).toBe(false);
   });
 
+  it("shows the hero value proposition and focuses the first input from CTA", async () => {
+    const wrapper = mount(App, { attachTo: document.body });
+    const hero = wrapper.get('[data-testid="hero"]');
+
+    expect(hero.text()).toContain("你退休后");
+    expect(hero.text()).toContain("每月能领多少");
+    expect(hero.text()).toContain("北京官方数据");
+    expect(hero.text()).toContain("本地计算，不上传");
+    expect(hero.find("svg").exists()).toBe(true);
+
+    await wrapper.get('[data-testid="hero-cta"]').trigger("click");
+    expect(document.activeElement?.id).toBe("birth-year");
+    wrapper.unmount();
+  });
+
   it("shows query guidance for retirement age and account balance", () => {
     const wrapper = mount(App);
     const retirementHelp = wrapper.get('[data-testid="retirement-age-help"]');
