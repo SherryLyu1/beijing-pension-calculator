@@ -21,7 +21,7 @@
 
 ## 本地运行
 
-要求 Node.js 20.19+ 或 22+；建议使用 22 LTS（Node 20 已停止维护）。
+要求 Node.js 22 LTS（`22.22.2` 已验证，见 `.nvmrc`）。Node 20 已停止维护。
 
 ```bash
 npm ci
