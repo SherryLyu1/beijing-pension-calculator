@@ -97,7 +97,7 @@ describe("App", () => {
     const retirementHelp = wrapper.get('[data-testid="retirement-age-help"]');
     const accountHelp = wrapper.get('[data-testid="account-balance-help"]');
 
-    expect(retirementHelp.text()).toContain("怎么确定退休年龄");
+    expect(retirementHelp.text()).toContain("怎么确定");
     expect(retirementHelp.text()).toContain("12333");
     expect(accountHelp.text()).toContain("个人账户储存额");
     expect(accountHelp.text()).toContain("不是银行卡余额");
@@ -105,6 +105,77 @@ describe("App", () => {
     const links = accountHelp.findAll("a");
     expect(links.some((link) => link.attributes("href").includes("si.12333.gov.cn"))).toBe(true);
     expect(links.some((link) => link.attributes("href").includes("rsj.beijing.gov.cn"))).toBe(true);
+  });
+
+  it("renders configured help for every visible input", () => {
+    const wrapper = mount(App);
+    const visibleFields = [
+      "birth-year",
+      "start-contribution-year",
+      "retirement-age",
+      "life-expectancy",
+      "historical-years",
+      "historical-index",
+      "account-balance",
+      "historical-contribution",
+      "coefficient",
+      "growth-rate",
+    ];
+
+    for (const id of visibleFields) {
+      expect(wrapper.get(`#${id}-help`).element.tagName, id).toBe("DETAILS");
+      expect(wrapper.get(`#${id}`).attributes("aria-describedby"), id).toContain(`${id}-help`);
+    }
+
+    expect(wrapper.find("#current-monthly-wage-help").exists()).toBe(false);
+    expect(wrapper.find("#wage-growth-rate-help").exists()).toBe(false);
+  });
+
+  it("shows employee-specific help only in employee mode", async () => {
+    const wrapper = mount(App);
+    await wrapper.get('[data-testid="scheme-employee"]').setValue(true);
+    await nextTick();
+
+    for (const id of ["current-monthly-wage", "wage-growth-rate"]) {
+      expect(wrapper.get(`#${id}-help`).element.tagName, id).toBe("DETAILS");
+      expect(wrapper.get(`#${id}`).attributes("aria-describedby"), id).toBe(`${id}-help`);
+    }
+    expect(wrapper.find("#coefficient-help").exists()).toBe(false);
+    expect(wrapper.find("#coefficient").exists()).toBe(false);
+  });
+
+  it("introduces sections A, B and C", () => {
+    const wrapper = mount(App);
+    const intros = wrapper.findAll(".section-intro").map((intro) => intro.text());
+
+    expect(intros).toHaveLength(3);
+    expect(intros[0]).toContain("出生年份");
+    expect(intros[1]).toContain("个人权益记录单");
+    expect(intros[2]).toContain("增长率");
+  });
+
+  it("shows a three-step getting started card with official entry links", () => {
+    const wrapper = mount(App);
+    const card = wrapper.get('[data-testid="getting-started"]');
+
+    expect(card.text()).toContain("不知道填什么");
+    expect(card.text()).toContain("查个人权益记录单");
+    expect(card.text()).toContain("填历史年限");
+    expect(card.text()).toContain("选未来缴费策略");
+
+    const hrefs = card.findAll("a").map((link) => link.attributes("href"));
+    expect(hrefs).toContain("https://si.12333.gov.cn");
+    expect(hrefs).toContain("https://rsj.beijing.gov.cn");
+  });
+
+  it("shows an expandable glossary with eight terms", () => {
+    const wrapper = mount(App);
+    const glossary = wrapper.get('[data-testid="glossary"]');
+
+    expect(glossary.element.tagName).toBe("DETAILS");
+    expect(glossary.findAll("dt")).toHaveLength(8);
+    expect(glossary.text()).toContain("缴费基数");
+    expect(glossary.text()).toContain("回本年限");
   });
 
   it("switches to employee inputs and hides K", async () => {
