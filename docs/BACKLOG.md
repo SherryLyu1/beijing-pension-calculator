@@ -279,6 +279,35 @@
   - [x] UX-002 补充 HeroPanel 组件回归测试。
 - **预估**：0.5 小时。
 
+### PROC-007：GitHub main 分支保护实配
+
+- **问题**：PROC-005 定了「迭代分支 + Draft PR」流程，但 GitHub 上的 `main` 没有开分支保护，仍可直接 push，流程完全靠自觉；本轮检查 `gh api .../branches/main/protection` 返回 404。
+- **范围**：
+  - 开启 Require a pull request before merging；
+  - Require status checks：`CI Success`；
+  - 禁止 force push；
+  - 个人项目不强制他人 approve，但必须走 PR + CI；
+  - MANUAL 补 GitHub 设置步骤和验证命令。
+- **验收**：
+  - [ ] `gh api repos/.../branches/main/protection` 返回保护规则；
+  - [ ] 直接 push `main` 被拒绝；
+  - [ ] MANUAL 记录设置路径与验证方法。
+- **预估**：0.2 小时。
+- **优先级理由**：流程已经写在文档里，但缺少平台强制，下一次仍可能直接改 main。
+
+### PROC-008：PR 描述与合并前检查清单
+
+- **问题**：PR #1 的描述停留在早期状态，仍写着 UX-002/UX-001 待做、385 个测试；实际 UX-002/UX-001 已完成、412 个测试。PR 描述没有合并前检查项，容易在转 Ready 时漏掉回写。
+- **范围**：
+  - 更新 PR #1 描述：已完成、待做、验证结果、风险；
+  - 新增 `.github/pull_request_template.md`，包含：关联卡片、变更内容、验证命令与结果、未完成项、风险；
+  - MANUAL 增加规则：Draft 转 Ready 前必须同步 PR 描述和卡片状态。
+- **验收**：
+  - [ ] PR #1 描述与实际一致；
+  - [ ] PR 模板落地并被下一次 PR 使用；
+  - [ ] MANUAL 增加「转 Ready 前检查」。
+- **预估**：0.3 小时。
+
 ## P2 — 优化与技术债
 
 - **DATA-002**：数据与假设页补 forecast/approximate 来源标识（年度表已有）。
