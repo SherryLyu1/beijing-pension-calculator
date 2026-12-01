@@ -21,23 +21,31 @@ function mountTable(props = {}) {
 }
 
 describe("AnnualDetailTable", () => {
-  it("renders one table row and one mobile card per future year", () => {
+  it("renders one table row per future year and a two-card mobile preview", () => {
     const wrapper = mountTable();
 
     expect(wrapper.findAll("tbody tr")).toHaveLength(25);
-    expect(wrapper.findAll(".annual-card")).toHaveLength(25);
+    expect(wrapper.findAll(".annual-card")).toHaveLength(2);
     expect(wrapper.get('[data-testid="annual-row-2027"]').text()).toContain("2027");
     expect(wrapper.get('[data-testid="annual-row-2051"]').text()).toContain("2051");
     expect(wrapper.get('[data-testid="annual-card-2027"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="annual-card-2029"]').exists()).toBe(false);
   });
 
-  it("collapses mobile cards by default with a year-count summary", () => {
+  it("shows a two-year preview and toggles the remaining years", async () => {
     const wrapper = mountTable();
-    const details = wrapper.get('[data-testid="annual-detail-mobile"]');
+    const toggle = wrapper.get('[data-testid="annual-detail-toggle"]');
 
-    expect(details.element.tagName).toBe("DETAILS");
-    expect(details.element.open).toBe(false);
-    expect(details.get("summary").text()).toContain("25 年");
+    expect(wrapper.findAll(".annual-card")).toHaveLength(2);
+    expect(toggle.text()).toContain("23 年");
+    expect(toggle.attributes("aria-expanded")).toBe("false");
+
+    await toggle.trigger("click");
+
+    expect(wrapper.findAll(".annual-card")).toHaveLength(25);
+    expect(wrapper.get('[data-testid="annual-card-2029"]').exists()).toBe(true);
+    expect(toggle.text()).toContain("收起");
+    expect(toggle.attributes("aria-expanded")).toBe("true");
   });
 
   it("uses the contribution series for cost and account values", () => {
