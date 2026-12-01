@@ -433,15 +433,23 @@ git push -u origin iter/2026-11-30-01
 # 在 GitHub 开 Draft PR，base=main，compare=iter/...
 # PR 触发 CI；main 不变，Pages 不部署
 
-# 迭代验收后合并
+# 迭代验收后：Draft → Ready，等待 CI
+gh pr ready 1
+gh pr checks 1 --watch
+
+# 通过 PR 合并；优先 Rebase，保留每张卡的提交和线性历史
+gh pr merge 1 --rebase
+
+# 同步本地 main
 git switch main
-git merge --ff-only iter/2026-11-30-01
-git push origin main
+git pull
 
 # 删除迭代分支（可选，保留 PR 记录）
 git branch -d iter/2026-11-30-01
 git push origin --delete iter/2026-11-30-01
 ```
+
+不要用 Squash：会把多张卡的提交压成一个，丢失卡片粒度的历史。需要保留迭代边界时可用 Merge commit；默认用 Rebase。
 
 ### 13.4 推送节奏
 
@@ -450,7 +458,19 @@ git push origin --delete iter/2026-11-30-01
 - `main` 只在迭代收尾/发布时更新；
 - 纯文档状态更新跟代码一起推，不单独触发 Pages。
 
-### 13.5 验收
+### 13.5 转 Ready 前检查
+
+Draft 转 Ready 之前，逐项确认：
+
+- [ ] PR 描述已回写：已完成、待做、验证结果、风险；
+- [ ] 关联卡片状态与 `CARDS.md` 一致；
+- [ ] CI `CI Success` 全绿；
+- [ ] 未完成项写明原因和责任人；
+- [ ] 跟踪 Issue 完成后，PR 描述写 `Closes #<编号>`。
+
+PR 模板见 `.github/pull_request_template.md`，新 PR 自动带出检查项。
+
+### 13.6 验收
 
 - [ ] 迭代分支从 main 创建；
 - [ ] Draft PR 的 base 是 main；
