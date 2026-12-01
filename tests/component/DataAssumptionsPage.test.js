@@ -3,6 +3,7 @@ import { mount } from "@vue/test-utils";
 import { nextTick } from "vue";
 import DataAssumptionsPage from "../../src/components/DataAssumptionsPage.vue";
 import DataSourceBadge from "../../src/components/DataSourceBadge.vue";
+import { getPolicySource } from "../../src/config/policySources.js";
 import { WAGE_DATA } from "../../src/data/wageData.js";
 
 const BASE_PROPS = {
@@ -65,6 +66,7 @@ describe("DataAssumptionsPage", () => {
     expect(row.text()).toContain("11,937");
     expect(row.text()).toContain("12,049");
     expect(row.text()).toContain("内置官方");
+    expect(row.text()).toContain("历史参考");
     expect(row.text()).toContain("2026-11-26");
 
     const link = row.get("a");
@@ -73,6 +75,21 @@ describe("DataAssumptionsPage", () => {
     expect(link.attributes("rel")).toBe("noopener noreferrer");
 
     expect(table.findAll("button")).toHaveLength(0);
+  });
+
+  it("links 2026 contribution and pension sources separately", () => {
+    const wrapper = mountPage();
+    const row = wrapper.get('[data-testid="wage-data-row-2026"]');
+    const links = row.findAll("a");
+
+    expect(links.map((link) => link.text())).toContain("缴费来源");
+    expect(links.map((link) => link.text())).toContain("待遇来源");
+    expect(links.map((link) => link.attributes("href"))).toContain(
+      getPolicySource("S05", 2026).url,
+    );
+    expect(links.map((link) => link.attributes("href"))).toContain(
+      getPolicySource("S04", 2026).url,
+    );
   });
 
   it("shows an override row without removing the built-in row", () => {

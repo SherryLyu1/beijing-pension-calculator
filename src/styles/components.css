@@ -459,6 +459,12 @@
   white-space: nowrap;
 }
 
+.wage-table__links {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
 .override-editor {
   margin-top: 4px;
 }

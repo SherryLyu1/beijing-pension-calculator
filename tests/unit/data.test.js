@@ -55,6 +55,22 @@ describe("wageData", () => {
       expect(Object.isFrozen(record)).toBe(true);
     }
   });
+
+  it("marks 2025 as historical and structures 2026 source refs", () => {
+    const [record2025, record2026] = WAGE_DATA;
+
+    expect(record2025.kind).toBe("historical");
+    expect(record2025.sourceRefs).toBeUndefined();
+    expect(record2026.sourceRefs.contributionWage).toEqual({ sourceId: "S05", year: 2026 });
+    expect(record2026.sourceRefs.pensionBase).toEqual({ sourceId: "S04", year: 2026 });
+
+    for (const ref of Object.values(record2026.sourceRefs)) {
+      const source = getPolicySource(ref.sourceId, ref.year);
+      expect(source, `${ref.sourceId}/${ref.year}`).not.toBeNull();
+      expect(source.year).toBe(2026);
+      expect(source.url.startsWith("https://")).toBe(true);
+    }
+  });
 });
 
 describe("policySources", () => {
@@ -97,5 +113,18 @@ describe("policySources", () => {
     }
     expect(getPolicySource("S01").title).toContain("国务院");
     expect(getPolicySource("S99")).toBeNull();
+  });
+
+  it("resolves dated versions without changing latest lookup", () => {
+    const latest = getPolicySource("S04");
+    const version = getPolicySource("S04", 2026);
+
+    expect(version).not.toBeNull();
+    expect(version.year).toBe(2026);
+    expect(version.url).toBe(latest.url);
+    expect(version.documentNumber).toBe(latest.documentNumber);
+    expect(getPolicySource("S04", 2025)).toBeNull();
+    expect(getPolicySource("S01", 2026)).toBeNull();
+    expect(Object.isFrozen(version)).toBe(true);
   });
 });

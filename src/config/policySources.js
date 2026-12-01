@@ -11,6 +11,25 @@ import { WAGE_DATA_LAST_VERIFIED } from "../data/wageData.js";
  */
 export const POLICY_SOURCES_LAST_VERIFIED = "2026-11-26";
 
+/**
+ * 构造带年度版本的来源。顶层字段始终指向最新版，旧接口 getPolicySource(id)
+ * 行为不变；年度查询走 versions。
+ *
+ * @param {object} base 来源公共字段：id、title、issuer、purpose。
+ * @param {Array<object>} versions 年度版本：year、documentNumber、date、url、lastVerified。
+ * @returns {object} 冻结的来源记录。
+ */
+function createDatedSource(base, versions) {
+  const normalized = versions.map((version) => Object.freeze({ ...version }));
+  const latest = normalized[normalized.length - 1];
+
+  return Object.freeze({
+    ...base,
+    ...latest,
+    versions: Object.freeze(normalized),
+  });
+}
+
 export const POLICY_SOURCES = Object.freeze([
   Object.freeze({
     id: "S01",
@@ -44,26 +63,40 @@ export const POLICY_SOURCES = Object.freeze([
     url: "https://www.gov.cn/zhengce/zhengceku/2019-04/04/content_5379629.htm",
     lastVerified: POLICY_SOURCES_LAST_VERIFIED,
   }),
-  Object.freeze({
-    id: "S04",
-    title: "关于 2026 年本市参保人员社会保险待遇有关问题的通告",
-    issuer: "北京市人社局、北京市财政局、国家税务总局北京市税务局",
-    documentNumber: "京人社发〔2026〕12 号",
-    date: "2026-11-03",
-    purpose: "2026 年北京市养老金计发基数 12170 元/月",
-    url: "https://www.beijing.gov.cn/zhengce/zhengcefagui/202611/t20261125_4958114.html",
-    lastVerified: WAGE_DATA_LAST_VERIFIED,
-  }),
-  Object.freeze({
-    id: "S05",
-    title: "关于 2026 年度各项社会保险缴费工资基数上下限的通告",
-    issuer: "北京市人社局、北京市医疗保障局、国家税务总局北京市税务局",
-    documentNumber: "京人社发〔2026〕7 号",
-    date: "2026-08-20",
-    purpose: "2026 年度缴费基数上限 36348 元、下限 7270 元；全口径社平约 12116 元/月",
-    url: "https://rsj.beijing.gov.cn/xxgk/2024zcwj/202608/t20260821_4831461.html",
-    lastVerified: WAGE_DATA_LAST_VERIFIED,
-  }),
+  createDatedSource(
+    {
+      id: "S04",
+      title: "关于 2026 年本市参保人员社会保险待遇有关问题的通告",
+      issuer: "北京市人社局、北京市财政局、国家税务总局北京市税务局",
+      purpose: "2026 年北京市养老金计发基数 12170 元/月",
+    },
+    [
+      {
+        year: 2026,
+        documentNumber: "京人社发〔2026〕12 号",
+        date: "2026-11-03",
+        url: "https://www.beijing.gov.cn/zhengce/zhengcefagui/202611/t20261125_4958114.html",
+        lastVerified: WAGE_DATA_LAST_VERIFIED,
+      },
+    ],
+  ),
+  createDatedSource(
+    {
+      id: "S05",
+      title: "关于 2026 年度各项社会保险缴费工资基数上下限的通告",
+      issuer: "北京市人社局、北京市医疗保障局、国家税务总局北京市税务局",
+      purpose: "2026 年度缴费基数上限 36348 元、下限 7270 元；全口径社平约 12116 元/月",
+    },
+    [
+      {
+        year: 2026,
+        documentNumber: "京人社发〔2026〕7 号",
+        date: "2026-08-20",
+        url: "https://rsj.beijing.gov.cn/xxgk/2024zcwj/202608/t20260821_4831461.html",
+        lastVerified: WAGE_DATA_LAST_VERIFIED,
+      },
+    ],
+  ),
   Object.freeze({
     id: "S06",
     title: "国家社会保险公共服务平台",
@@ -110,8 +143,18 @@ export const POLICY_SOURCES = Object.freeze([
  * 按编号取政策来源。
  *
  * @param {string} id 来源编号，例如 S01。
+ * @param {number} [year] 年度版本年份；不传时返回最新版，缺失版本返回 null。
  * @returns {object|null} 来源记录；不存在时返回 null。
  */
-export function getPolicySource(id) {
-  return POLICY_SOURCES.find((source) => source.id === id) ?? null;
+export function getPolicySource(id, year) {
+  const source = POLICY_SOURCES.find((item) => item.id === id) ?? null;
+  if (!source) {
+    return null;
+  }
+  if (year == null) {
+    return source;
+  }
+
+  const version = source.versions?.find((item) => item.year === year);
+  return version ? Object.freeze({ ...source, ...version }) : null;
 }
