@@ -15,7 +15,37 @@ const copyStatus = ref("");
 const copyFailed = ref("");
 
 /**
- * 复制查询关键词。Clipboard 不可用或被拒绝时保留可见文本，提示手动选择。
+ * 非 HTTPS 环境的复制兜底：临时 textarea + execCommand。
+ *
+ * @param {string} text 要复制的文本。
+ * @returns {boolean} 浏览器是否报告复制成功。
+ */
+function legacyCopy(text) {
+  if (typeof document === "undefined" || typeof document.execCommand !== "function") {
+    return false;
+  }
+
+  const textarea = document.createElement("textarea");
+  textarea.value = text;
+  textarea.setAttribute("readonly", "");
+  textarea.style.position = "fixed";
+  textarea.style.top = "-9999px";
+  document.body.appendChild(textarea);
+  textarea.select();
+  textarea.setSelectionRange(0, text.length);
+
+  let copied = false;
+  try {
+    copied = document.execCommand("copy");
+  } finally {
+    document.body.removeChild(textarea);
+  }
+  return copied;
+}
+
+/**
+ * 复制查询关键词。优先 Clipboard API；非 HTTPS 或权限被拒绝时回退 execCommand；
+ * 仍失败则保留可见文本，提示手动选择。
  *
  * @param {string} keyword 要复制的关键词。
  * @returns {Promise<void>}
@@ -25,11 +55,22 @@ async function copyKeyword(keyword) {
   copyFailed.value = "";
 
   try {
-    if (typeof navigator === "undefined" || !navigator.clipboard?.writeText) {
-      throw new Error("clipboard unavailable");
+    if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+      try {
+        await navigator.clipboard.writeText(keyword);
+        copyStatus.value = keyword;
+        return;
+      } catch {
+        // 局域网 HTTP 等非安全上下文会拒绝 Clipboard API，继续尝试兼容方案。
+      }
     }
-    await navigator.clipboard.writeText(keyword);
-    copyStatus.value = keyword;
+
+    if (legacyCopy(keyword)) {
+      copyStatus.value = keyword;
+      return;
+    }
+
+    throw new Error("copy failed");
   } catch {
     copyFailed.value = keyword;
   }
