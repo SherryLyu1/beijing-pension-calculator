@@ -14,6 +14,7 @@ async function copyFirstKeyword(wrapper) {
 
 afterEach(() => {
   Reflect.deleteProperty(navigator, "clipboard");
+  Reflect.deleteProperty(document, "execCommand");
   vi.restoreAllMocks();
 });
 
@@ -68,5 +69,17 @@ describe("QueryGuide", () => {
 
     expect(wrapper.get('[role="status"]').text()).toContain("手动选择");
     expect(wrapper.text()).toContain(QUERY_GUIDES.accountBalance.keywords[0]);
+  });
+
+  it("falls back to execCommand when the clipboard API is unavailable", async () => {
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: undefined });
+    const execCommand = vi.fn(() => true);
+    Object.defineProperty(document, "execCommand", { configurable: true, value: execCommand });
+    const wrapper = mountGuide();
+
+    await copyFirstKeyword(wrapper);
+
+    expect(execCommand).toHaveBeenCalledWith("copy");
+    expect(wrapper.get('[role="status"]').text()).toContain("已复制");
   });
 });
