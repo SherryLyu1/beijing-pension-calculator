@@ -470,7 +470,27 @@ Draft 转 Ready 之前，逐项确认：
 
 PR 模板见 `.github/pull_request_template.md`，新 PR 自动带出检查项。
 
-### 13.6 验收
+### 13.6 GitHub main 分支保护
+
+仓库 `Settings → Branches → Add branch protection rule`：
+
+- Branch name pattern：`main`
+- Require a pull request before merging：开启，Required approvals 设为 0（个人项目不强制他人批准）
+- Require status checks to pass：选择 `CI Success`，并勾选 Require branches to be up to date
+- Do not allow force pushes：开启
+- Do not allow deletions：开启
+- Include administrators：开启（管理员同样受约束）
+
+验证：
+
+```bash
+gh api repos/SherryLyu1/beijing-pension-calculator/branches/main/protection \
+  --jq '{checks: .required_status_checks.contexts, pr: .required_pull_request_reviews, force: .allow_force_pushes.enabled, admins: .enforce_admins.enabled}'
+```
+
+预期：`checks=["CI Success"]`、`pr.required_approving_review_count=0`、`force=false`、`admins=true`。
+
+### 13.7 验收
 
 - [ ] 迭代分支从 main 创建；
 - [ ] Draft PR 的 base 是 main；
