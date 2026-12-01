@@ -88,7 +88,7 @@
 
 .field-description {
   margin: 0;
-  color: #6b7280;
+  color: #4b5563;
   font-size: 0.8rem;
 }
 
@@ -102,6 +102,9 @@
 }
 
 .field-help__summary {
+  min-height: 44px;
+  padding: 10px 0;
+  box-sizing: border-box;
   cursor: pointer;
   color: #1d4ed8;
   font-size: 0.8rem;
@@ -1042,6 +1045,9 @@
 }
 
 .glossary__summary {
+  min-height: 44px;
+  padding: 8px 0;
+  box-sizing: border-box;
   cursor: pointer;
   font-weight: 600;
 }
@@ -1158,4 +1164,17 @@
   margin: 0;
   color: #4b5563;
   font-size: 0.75rem;
+}
+
+.table-scroll-hint {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .table-scroll-hint {
+    display: block;
+    margin: 0 0 8px;
+    color: #4b5563;
+    font-size: 0.8rem;
+  }
 }
