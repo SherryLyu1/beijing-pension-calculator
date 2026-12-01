@@ -2,6 +2,7 @@
 import { computed } from "vue";
 import WageDataTable from "./WageDataTable.vue";
 import OverrideEditor from "./OverrideEditor.vue";
+import DataSourceBadge from "./DataSourceBadge.vue";
 
 const props = defineProps({
   dataInfo: { type: Object, default: () => ({}) },
@@ -56,6 +57,18 @@ const lastVerifiedText = computed(() => info.value.lastVerified ?? "—");
       <p class="field-description">
         内置数据由项目维护者随版本更新；普通用户无需编辑工资数据。需要做假设分析时，可使用下方的高级覆盖。
       </p>
+
+      <div class="source-legend" data-testid="source-legend">
+        <p class="source-legend__title">数据来源标识</p>
+        <ul>
+          <li><DataSourceBadge source="builtin" /><span>内置官方：来自官方通告</span></li>
+          <li><DataSourceBadge source="override" /><span>用户覆盖：本地假设分析</span></li>
+          <li><DataSourceBadge source="forecast" /><span>系统预测：按增长率 g 推算</span></li>
+          <li>
+            <DataSourceBadge source="approximate" /><span>近似回退：缺少锚点时借用另一口径</span>
+          </li>
+        </ul>
+      </div>
     </section>
 
     <section class="card">

@@ -46,6 +46,17 @@ describe("DataAssumptionsPage", () => {
     expect(wrapper.get(".table-scroll-hint").text()).toContain("左右滑动");
   });
 
+  it("explains the four data source states", () => {
+    const wrapper = mountPage();
+    const legend = wrapper.get('[data-testid="source-legend"]');
+
+    for (const text of ["内置官方", "用户覆盖", "系统预测", "近似回退"]) {
+      expect(legend.text()).toContain(text);
+    }
+    expect(legend.text()).toContain("官方通告");
+    expect(legend.text()).toContain("按增长率 g 推算");
+  });
+
   it("renders the built-in row with values, link and builtin badge without buttons", () => {
     const wrapper = mountPage();
     const table = wrapper.get('[data-testid="wage-data-table"]');
