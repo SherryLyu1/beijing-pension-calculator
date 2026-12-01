@@ -60,6 +60,13 @@ describe("fieldHelp", () => {
     }
   });
 
+  it("uses action-oriented summaries for factual fields", () => {
+    expect(FIELD_HELP.birthYear.summary).toBe("从哪找？");
+    expect(FIELD_HELP.retirementAge.summary).toBe("怎么查？");
+    expect(FIELD_HELP.lifeExpectancy.summary).toBe("填多少？");
+    expect(FIELD_HELP.lifeExpectancy.paragraphs.join("")).toContain("70–90");
+  });
+
   it("is frozen and resolves known fields only", () => {
     expect(Object.isFrozen(FIELD_HELP)).toBe(true);
 

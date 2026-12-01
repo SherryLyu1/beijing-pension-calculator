@@ -97,7 +97,7 @@ describe("App", () => {
     const retirementHelp = wrapper.get('[data-testid="retirement-age-help"]');
     const accountHelp = wrapper.get('[data-testid="account-balance-help"]');
 
-    expect(retirementHelp.text()).toContain("怎么确定");
+    expect(retirementHelp.text()).toContain("怎么查");
     expect(retirementHelp.text()).toContain("12333");
     expect(accountHelp.text()).toContain("个人账户储存额");
     expect(accountHelp.text()).toContain("不是银行卡余额");
@@ -190,7 +190,7 @@ describe("App", () => {
     const wrapper = mount(App);
     const help = wrapper.get("#life-expectancy-help").text();
 
-    expect(help).toContain("80–90");
+    expect(help).toContain("70–90");
     expect(help).toContain("不改变每月养老金");
     expect(help).toContain("回本年限");
   });

@@ -9,7 +9,7 @@
  */
 export const FIELD_HELP = Object.freeze({
   birthYear: Object.freeze({
-    summary: "怎么确定？",
+    summary: "从哪找？",
     paragraphs: Object.freeze([
       "按身份证上的出生年份填写；系统按自然年推算当前年龄，不区分生日月份。",
     ]),
@@ -26,7 +26,7 @@ export const FIELD_HELP = Object.freeze({
     entrySourceIds: Object.freeze(["S06", "S07"]),
   }),
   retirementAge: Object.freeze({
-    summary: "怎么确定？",
+    summary: "怎么查？",
     paragraphs: Object.freeze([
       "职工按本人性别、岗位类别、出生年份和渐进式延迟退休政策确定；灵活就业按参保身份和北京现行规定确定。",
       "本工具不自动判定，请填写 40–70 的整数年龄；具体年龄以单位人事或经办机构答复为准。",
@@ -36,9 +36,9 @@ export const FIELD_HELP = Object.freeze({
     queryGuideId: "retirementAge",
   }),
   lifeExpectancy: Object.freeze({
-    summary: "怎么估？",
+    summary: "填多少？",
     paragraphs: Object.freeze([
-      "填你预期能活到的年龄，常用 80–90；不能小于退休年龄。",
+      "填你预期能活到的年龄，常用 70–90；不能小于退休年龄。",
       "这个数只影响领取年限、累计领取总额和回本年限，不改变每月养老金。填得越高，累计领取越多、回本年限越短。",
     ]),
     sourceIds: Object.freeze([]),
