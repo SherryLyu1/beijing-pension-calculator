@@ -31,6 +31,15 @@ describe("AnnualDetailTable", () => {
     expect(wrapper.get('[data-testid="annual-card-2027"]').exists()).toBe(true);
   });
 
+  it("collapses mobile cards by default with a year-count summary", () => {
+    const wrapper = mountTable();
+    const details = wrapper.get('[data-testid="annual-detail-mobile"]');
+
+    expect(details.element.tagName).toBe("DETAILS");
+    expect(details.element.open).toBe(false);
+    expect(details.get("summary").text()).toContain("25 年");
+  });
+
   it("uses the contribution series for cost and account values", () => {
     const wrapper = mountTable();
     const row = wrapper.get('[data-testid="annual-row-2027"]');

@@ -734,6 +734,19 @@
   font-size: 0.7rem;
 }
 
+.annual-detail__mobile {
+  display: none;
+}
+
+.annual-detail__mobile-summary {
+  min-height: 44px;
+  padding: 10px 0;
+  cursor: pointer;
+  color: #1d4ed8;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
 .annual-cards {
   display: none;
   list-style: none;
@@ -968,9 +981,17 @@
     display: none;
   }
 
-  .annual-cards {
+  .annual-detail__mobile {
+    display: block;
+  }
+
+  .annual-detail__mobile[open] .annual-cards {
     display: flex;
     flex-direction: column;
+  }
+
+  .annual-detail__mobile:not([open]) .annual-cards {
+    display: none;
   }
 
   .hero {
