@@ -84,4 +84,16 @@ describe("InputField", () => {
       "test-field-error test-field-help",
     );
   });
+
+  it("does not render a tag by default", () => {
+    const wrapper = mountField();
+
+    expect(wrapper.find(".tag").exists()).toBe(false);
+  });
+
+  it("renders an optional tag when provided", () => {
+    const wrapper = mountField({ tag: "可选" });
+
+    expect(wrapper.get(".tag").text()).toBe("可选");
+  });
 });

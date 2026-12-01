@@ -305,8 +305,6 @@ const derivedRows = computed(() => [
     >
       <HeroPanel @start="focusFirstInput" />
 
-      <GettingStarted />
-
       <div
         v-if="showValidationBanner"
         class="alert alert--error"
@@ -441,6 +439,8 @@ const derivedRows = computed(() => [
           </div>
         </dl>
       </section>
+
+      <GettingStarted />
 
       <section class="card">
         <h2 class="card__title">B 历史参保</h2>

@@ -8,7 +8,7 @@ const props = defineProps({
   type: { type: String, default: "number" },
   unit: { type: String, default: "" },
   error: { type: String, default: "" },
-  tag: { type: String, default: "可编辑" },
+  tag: { type: String, default: "" },
   description: { type: String, default: "" },
   step: { type: [String, Number], default: undefined },
   min: { type: [String, Number], default: undefined },
@@ -74,7 +74,7 @@ function onInput(event) {
         <span v-if="required" class="input-field__required" aria-hidden="true">*</span>
         <span v-if="required" class="visually-hidden">（必填）</span>
       </label>
-      <span class="tag tag--editable">{{ tag }}</span>
+      <span v-if="tag" class="tag tag--editable">{{ tag }}</span>
     </div>
 
     <div class="input-field__control">

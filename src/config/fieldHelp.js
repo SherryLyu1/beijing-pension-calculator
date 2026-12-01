@@ -38,8 +38,8 @@ export const FIELD_HELP = Object.freeze({
   lifeExpectancy: Object.freeze({
     summary: "怎么估？",
     paragraphs: Object.freeze([
-      "这是个人假设，用于计算领取年限和回本年限，不是官方公布的寿命。",
-      "建议按家庭情况保守估计；调整后结果会立即更新。",
+      "填你预期能活到的年龄，常用 80–90；不能小于退休年龄。",
+      "这个数只影响领取年限、累计领取总额和回本年限，不改变每月养老金。填得越高，累计领取越多、回本年限越短。",
     ]),
     sourceIds: Object.freeze([]),
     entrySourceIds: Object.freeze([]),

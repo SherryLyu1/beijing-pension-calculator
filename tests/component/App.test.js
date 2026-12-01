@@ -175,6 +175,33 @@ describe("App", () => {
     expect(hrefs).toContain("https://rsj.beijing.gov.cn");
   });
 
+  it("places getting started immediately before section B", () => {
+    const wrapper = mount(App);
+    const intro = wrapper.get('[data-testid="getting-started"]').element;
+    const sections = wrapper.findAll("section.card");
+    const sectionA = sections.find((section) => section.text().includes("A 基本信息")).element;
+    const sectionB = sections.find((section) => section.text().includes("B 历史参保")).element;
+
+    expect(sectionA.compareDocumentPosition(intro) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(intro.nextElementSibling).toBe(sectionB);
+  });
+
+  it("explains what life expectancy affects", () => {
+    const wrapper = mount(App);
+    const help = wrapper.get("#life-expectancy-help").text();
+
+    expect(help).toContain("80–90");
+    expect(help).toContain("不改变每月养老金");
+    expect(help).toContain("回本年限");
+  });
+
+  it("does not show an editable tag", () => {
+    const wrapper = mount(App);
+
+    expect(wrapper.text()).not.toContain("可编辑");
+    expect(wrapper.text()).toContain("可选");
+  });
+
   it("shows an expandable glossary with eight terms", () => {
     const wrapper = mount(App);
     const glossary = wrapper.get('[data-testid="glossary"]');
