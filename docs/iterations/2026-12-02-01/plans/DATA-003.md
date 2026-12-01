@@ -2,42 +2,53 @@
 
 ## 目标
 
-把「来源角色」和「来源年度版本」拆开：每条工资记录引用具体的 `{ sourceId, year }`，页面按记录年度解析到正确链接。
+把「来源角色」和「来源年度版本」拆开，但只对 V1 目标人群真正需要的年度做结构化；2025 记录降级为历史参考/兜底，不再按年度版本维护。
+
+## 背景
+
+- 当前测算年份 2026；校验要求退休年龄大于当前年龄，最早退休年份是 2027。
+- 未来序列从 2027 开始，锚点取 2026；2025 只在 2026 缺值时兜底。
+- V1 目标人群是 1998 年后参加工作、未退休、无视同缴费年限的人，不会用到 2025 的计发基数。
 
 ## 设计
 
-- 保持 S01–S09 编号稳定，不新增年度 ID。
-- `policySources.js` 增加年度版本查询：
-  - `S04`：2025、2026 两个待遇口径版本；
-  - `S05`：2025、2026 两个缴费口径版本；
-  - `getPolicySource(id, year)`：有 year 时取对应版本，否则取最新。
-- `wageData.js` 每条记录增加：
-  ```js
-  sourceRefs: {
-    contributionWage: { sourceId: "S05", year: 2025 },
-    pensionBase: { sourceId: "S04", year: 2025 },
-  }
-  ```
-- 自由文本 `source` 保留作展示说明，但追溯以 `sourceRefs` 为准。
+- 保持 S01–S09 编号稳定。
+- `policySources.js` 只给 **2026** 建 S04/S05 年度版本（后续每年新增一条）：
+  - `getPolicySource(id, year)`：有 year 时取对应版本，缺失返回 null，不静默取最新；
+  - `getPolicySource(id)`：取最新版，保持旧行为。
+- `wageData.js`：
+  - 2026 记录增加 `sourceRefs`：
+    ```js
+    sourceRefs: {
+      contributionWage: { sourceId: "S05", year: 2026 },
+      pensionBase: { sourceId: "S04", year: 2026 },
+    }
+    ```
+  - 2025 记录标 `kind: "historical"`，保留现有自由文本和 `sourceUrl`，不要求 `sourceRefs`；
+  - 2025 不参与当前测算，只在 2026 缺值时作为兜底，并在展示上标明「历史参考」。
+- `WageDataTable.vue`：
+  - 2026 行按 `sourceRefs` 分别解析缴费/待遇链接；
+  - 2025 行显示「历史参考，不参与当前测算」，不再伪装成当前官方来源。
+- `SourcesPage.vue` 默认展示 2026 最新版；历史版本等 DATA-004 真需要时再加。
 
 ## 任务
 
-- [ ] 重构 `policySources.js` 年度版本结构，保持旧 `getPolicySource(id)` 行为。
-- [ ] `wageData.js` 两条记录补 `sourceRefs`，2025/2026 分别指向对应版本。
-- [ ] `WageDataTable.vue` 按行年度解析来源链接，不再只用记录级 `sourceUrl`。
-- [ ] `SourcesPage.vue` 默认展示最新版，可展开历史版本。
-- [ ] 数据测试：每条 `sourceRefs` 可解析、年度匹配、冻结。
-- [ ] 组件测试：2025/2026 链接分别正确。
+- [ ] `policySources.js` 增加 2026 年度版本与按年查询，旧接口保持兼容。
+- [ ] `wageData.js` 2026 记录补 `sourceRefs`；2025 记录标 `kind: "historical"`。
+- [ ] `WageDataTable.vue` 2026 行按年度解析链接；2025 行显示历史参考。
+- [ ] 数据测试：2026 `sourceRefs` 可解析、年份匹配、对象冻结；2025 允许无 `sourceRefs`。
+- [ ] 组件测试：2026 缴费/待遇链接正确；2025 显示历史参考。
 - [ ] 1280 / 390 检查。
 
 ## 验收
 
-- 2025 行缴费/计发分别链接到 2025 S05/S04；
 - 2026 行分别链接到 2026 S05/S04；
-- 来源页可查历史版本；
-- 不再依赖 free-text 文号追溯历史。
+- 2025 行明确标为历史参考，不参与当前测算；
+- 不再为 2025 补造官方年度版本；
+- 旧 `getPolicySource(id)` 行为不回归。
 
 ## 风险
 
-- 改动来源结构会影响数据测试、WageDataTable、SourcesPage；先写兼容层再迁移。
-- 2025 年文号与 URL 需核对官方页面，不能凭印象补。
+- 2026 S04/S05 的 URL、文号、日期需再次核对官方页面。
+- 2025 作为兜底时可能进入预测链：FEAT-010 需要把这类值标成历史/近似，不能当作当前官方锚点。
+- 未来 FEAT-006/DATA-004 需要 2025 时，再按历史数据策略补 `sourceRefs`。
