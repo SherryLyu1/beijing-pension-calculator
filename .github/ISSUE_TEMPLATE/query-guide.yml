@@ -1,0 +1,38 @@
+name: 查询入口失效
+description: 报告官网、微信、支付宝或 12333 入口失效
+title: "[查询入口] "
+labels: ["documentation"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        只反馈入口问题，不要填写身份证号、社保账号等个人信息。
+  - type: dropdown
+    id: guide
+    attributes:
+      label: 哪个查询
+      options:
+        - 退休年龄
+        - 个人账户余额
+        - 其他
+    validations:
+      required: true
+  - type: dropdown
+    id: channel
+    attributes:
+      label: 哪个渠道
+      options:
+        - 官网
+        - 微信
+        - 支付宝
+        - 电话 12333
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: 看到什么
+      description: 例如 404、菜单找不到、搜索词没有结果
+      placeholder: 请描述页面提示或现象
+    validations:
+      required: true

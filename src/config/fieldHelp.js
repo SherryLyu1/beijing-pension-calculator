@@ -29,10 +29,11 @@ export const FIELD_HELP = Object.freeze({
     summary: "怎么确定？",
     paragraphs: Object.freeze([
       "职工按本人性别、岗位类别、出生年份和渐进式延迟退休政策确定；灵活就业按参保身份和北京现行规定确定。",
-      "本工具不自动判定，请按单位人事、12333 或社保经办机构的答复，填写 40–70 的整数年龄。",
+      "本工具不自动判定，请填写 40–70 的整数年龄；具体年龄以单位人事或经办机构答复为准。",
     ]),
     sourceIds: Object.freeze(["S02"]),
-    entrySourceIds: Object.freeze(["S07"]),
+    entrySourceIds: Object.freeze([]),
+    queryGuideId: "retirementAge",
   }),
   lifeExpectancy: Object.freeze({
     summary: "怎么估？",
@@ -63,12 +64,10 @@ export const FIELD_HELP = Object.freeze({
   }),
   accountBalance: Object.freeze({
     summary: "怎么查？",
-    paragraphs: Object.freeze([
-      "填个人权益记录单里的「个人账户储存额」，不是银行卡余额，也不是单位缴费总额。",
-      "可通过国家社保平台、北京人社、12333 或社保经办机构查询。",
-    ]),
-    sourceIds: Object.freeze(["S06", "S07"]),
-    entrySourceIds: Object.freeze(["S06", "S07"]),
+    paragraphs: Object.freeze(["这里填的是个人权益记录单里的累计储存额。"]),
+    sourceIds: Object.freeze([]),
+    entrySourceIds: Object.freeze([]),
+    queryGuideId: "accountBalance",
   }),
   historicalContribution: Object.freeze({
     summary: "填什么？",
