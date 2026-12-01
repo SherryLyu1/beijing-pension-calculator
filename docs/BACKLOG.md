@@ -3,7 +3,7 @@
 > 本文件只保留卡片详情与验收标准，不记录状态。
 > 当前状态、迭代历史和下一步见 [`docs/backlog/CARDS.md`](backlog/CARDS.md)；操作规则见 [`docs/backlog/MANUAL.md`](backlog/MANUAL.md)。
 
-最后更新：2026-11-28 · 当前版本：1.1.0
+最后更新：2026-12-01 · 当前版本：1.2.0
 
 优先级定义：
 
@@ -28,6 +28,18 @@
 - **范围**：建仓库 → push main → Pages Source = GitHub Actions → tag `v1.1.0` → 检查 Release 附件。
 - **验收**：CI Success 绿；Pages 可访问；Release 含 `index.html`。
 - **预估**：0.5–1 天。
+
+### REL-003：发布 v1.2.0
+
+- **问题**：v1.1.0 之后合并了 2026 数据、Hero、字段帮助、查询助手、移动端修复和分支保护，需要在新迭代前发布一版可回滚版本。
+- **范围**：
+  - `package.json` / `package-lock.json` 升到 `1.2.0`；
+  - 更新 `CHANGELOG.md`；
+  - release 分支 → PR → merge；
+  - tag `v1.2.0`，触发 Release workflow；
+  - 验证 Pages 和 Release 附件。
+- **验收**：CI 全绿；Release 存在且含 `index.html`；Pages 显示最新版本。
+- **预估**：0.5 小时。
 
 ### ENV-001：统一 Node 22 LTS
 
