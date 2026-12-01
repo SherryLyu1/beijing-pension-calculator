@@ -9,7 +9,7 @@
  */
 export const FIELD_HELP = Object.freeze({
   birthYear: Object.freeze({
-    summary: "从哪找？",
+    summary: "怎么填？",
     paragraphs: Object.freeze([
       "按身份证上的出生年份填写；系统按自然年推算当前年龄，不区分生日月份。",
     ]),
