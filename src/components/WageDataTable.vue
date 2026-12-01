@@ -53,6 +53,7 @@ function displayText(value) {
 </script>
 
 <template>
+  <p class="table-scroll-hint">表格较宽，可在框内左右滑动查看全部列。</p>
   <div class="wage-table-wrapper">
     <table class="wage-table" data-testid="wage-data-table">
       <thead>

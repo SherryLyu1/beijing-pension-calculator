@@ -40,6 +40,12 @@ describe("DataAssumptionsPage", () => {
     expect(wrapper.get('[data-testid="data-last-verified"]').text()).toBe("2026-11-26");
   });
 
+  it("shows a scroll hint for the wide wage table", () => {
+    const wrapper = mountPage();
+
+    expect(wrapper.get(".table-scroll-hint").text()).toContain("左右滑动");
+  });
+
   it("renders the built-in row with values, link and builtin badge without buttons", () => {
     const wrapper = mountPage();
     const table = wrapper.get('[data-testid="wage-data-table"]');
