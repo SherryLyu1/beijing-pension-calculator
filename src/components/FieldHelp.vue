@@ -1,12 +1,14 @@
 <script setup>
 import { computed } from "vue";
 import { getPolicySource } from "../config/policySources.js";
+import { getQueryGuide } from "../config/queryGuides.js";
+import QueryGuide from "./QueryGuide.vue";
 import SourceCitation from "./SourceCitation.vue";
 
 const props = defineProps({
   /** 供输入框 aria-describedby 关联。 */
   id: { type: String, required: true },
-  /** 字段帮助配置：summary、paragraphs、sourceIds、entrySourceIds。 */
+  /** 字段帮助配置：summary、paragraphs、sourceIds、entrySourceIds、queryGuideId。 */
   help: { type: Object, required: true },
   testId: { type: String, default: "" },
 });
@@ -15,6 +17,9 @@ const paragraphs = computed(() => props.help.paragraphs ?? []);
 const sourceIds = computed(() => props.help.sourceIds ?? []);
 const entrySources = computed(() =>
   (props.help.entrySourceIds ?? []).map((id) => getPolicySource(id)).filter(Boolean),
+);
+const queryGuide = computed(() =>
+  props.help.queryGuideId ? getQueryGuide(props.help.queryGuideId) : null,
 );
 </script>
 
@@ -42,6 +47,8 @@ const entrySources = computed(() =>
           }}</a><span v-if="index < entrySources.length - 1">、</span>
         </template>
       </p>
+
+      <QueryGuide v-if="queryGuide" :guide="queryGuide" />
     </div>
   </details>
 </template>

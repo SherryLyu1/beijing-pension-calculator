@@ -65,4 +65,14 @@ describe("FieldHelp", () => {
     expect(wrapper.find(".field-help__sources").exists()).toBe(false);
     expect(wrapper.find(".field-help__entries").exists()).toBe(false);
   });
+
+  it("renders the query guide when the config references one", () => {
+    const wrapper = mountHelp({
+      help: { ...SAMPLE_HELP, queryGuideId: "accountBalance" },
+    });
+
+    expect(wrapper.get('[data-testid="query-guide"]').text()).toContain("个人账户储存额");
+    expect(wrapper.text()).toContain("微信");
+    expect(wrapper.text()).toContain("最后核对");
+  });
 });

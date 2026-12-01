@@ -105,6 +105,13 @@ describe("App", () => {
     const links = accountHelp.findAll("a");
     expect(links.some((link) => link.attributes("href").includes("si.12333.gov.cn"))).toBe(true);
     expect(links.some((link) => link.attributes("href").includes("rsj.beijing.gov.cn"))).toBe(true);
+
+    for (const help of [retirementHelp, accountHelp]) {
+      expect(help.text()).toContain("微信");
+      expect(help.text()).toContain("支付宝");
+      expect(help.text()).toContain("第三方入口，数据以官方为准");
+      expect(help.text()).toContain("最后核对");
+    }
   });
 
   it("renders configured help for every visible input", () => {
