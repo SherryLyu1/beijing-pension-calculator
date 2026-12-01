@@ -76,6 +76,12 @@
   background: #fef2f2;
 }
 
+.input-field--optional .input-field__input:not([aria-invalid="true"]) {
+  border-style: dashed;
+  border-color: var(--color-optional-border);
+  background: var(--color-optional-bg);
+}
+
 .input-field__unit {
   flex: 0 0 auto;
   color: #4b5563;

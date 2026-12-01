@@ -375,6 +375,7 @@ const derivedRows = computed(() => [
               :model-value="inputs.startContributionYear"
               unit="年"
               tag="可选"
+              optional
               :error="inputError('startContributionYear')"
               :min="1900"
               :max="2100"
@@ -512,6 +513,7 @@ const derivedRows = computed(() => [
               :model-value="inputs.historicalContribution"
               unit="元"
               tag="可选"
+              optional
               :description="
                 inputs.scheme === 'employee'
                   ? '历史个人累计缴费金额，只用于个人累计投入和回本年限，不影响养老金；留空按 0 计算。'
