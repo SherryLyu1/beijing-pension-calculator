@@ -96,4 +96,16 @@ describe("InputField", () => {
 
     expect(wrapper.get(".tag").text()).toBe("可选");
   });
+
+  it("marks optional inputs for visual distinction", () => {
+    const wrapper = mountField({ optional: true });
+
+    expect(wrapper.classes()).toContain("input-field--optional");
+  });
+
+  it("keeps required inputs unmarked", () => {
+    const wrapper = mountField();
+
+    expect(wrapper.classes()).not.toContain("input-field--optional");
+  });
 });

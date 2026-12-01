@@ -15,6 +15,8 @@ const props = defineProps({
   max: { type: [String, Number], default: undefined },
   displayScale: { type: Number, default: 1 },
   required: { type: Boolean, default: false },
+  /** 可选字段：用不同底色/边框提示，颜色之外仍有「可选」文字。 */
+  optional: { type: Boolean, default: false },
   /** 字段帮助 details 的 id，用于 aria-describedby。 */
   helpId: { type: String, default: "" },
 });
@@ -67,7 +69,10 @@ function onInput(event) {
 </script>
 
 <template>
-  <div class="input-field" :class="{ 'input-field--error': error }">
+  <div
+    class="input-field"
+    :class="{ 'input-field--error': error, 'input-field--optional': optional }"
+  >
     <div class="input-field__head">
       <label :for="id" class="input-field__label">
         {{ label }}

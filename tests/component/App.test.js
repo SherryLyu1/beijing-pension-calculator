@@ -202,6 +202,17 @@ describe("App", () => {
     expect(wrapper.text()).toContain("可选");
   });
 
+  it("marks optional inputs with a distinct style hook", () => {
+    const wrapper = mount(App);
+
+    for (const id of ["start-contribution-year", "historical-contribution"]) {
+      const field = wrapper.get(`#${id}`).element.closest(".input-field");
+      expect(field.classList.contains("input-field--optional"), id).toBe(true);
+    }
+    const requiredField = wrapper.get("#birth-year").element.closest(".input-field");
+    expect(requiredField.classList.contains("input-field--optional")).toBe(false);
+  });
+
   it("shows an expandable glossary with eight terms", () => {
     const wrapper = mount(App);
     const glossary = wrapper.get('[data-testid="glossary"]');
