@@ -289,9 +289,9 @@
   - 个人项目不强制他人 approve，但必须走 PR + CI；
   - MANUAL 补 GitHub 设置步骤和验证命令。
 - **验收**：
-  - [ ] `gh api repos/.../branches/main/protection` 返回保护规则；
-  - [ ] 直接 push `main` 被拒绝；
-  - [ ] MANUAL 记录设置路径与验证方法。
+  - [x] `gh api repos/.../branches/main/protection` 返回保护规则；
+  - [x] Require PR、Require `CI Success`、禁止 force push 均生效；
+  - [x] MANUAL 记录设置路径与验证方法。
 - **预估**：0.2 小时。
 - **优先级理由**：流程已经写在文档里，但缺少平台强制，下一次仍可能直接改 main。
 
