@@ -240,6 +240,19 @@ describe("App", () => {
     expect(wrapper.text()).toContain("只用于累计投入和回本年限，不影响养老金金额");
   });
 
+  it("persists the approximation fallback switch", async () => {
+    const wrapper = mount(App);
+    await wrapper.get('[data-testid="tab-data"]').trigger("click");
+    const toggle = wrapper.get('[data-testid="fallback-toggle"] input');
+
+    expect(toggle.element.checked).toBe(true);
+
+    await toggle.setValue(false);
+    await nextTick();
+
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)).fallbackEnabled).toBe(false);
+  });
+
   it("derives age and retirement year and computes a result", async () => {
     const wrapper = mount(App);
     await fillValidInputs(wrapper);

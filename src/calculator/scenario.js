@@ -96,10 +96,26 @@ export function calculateScenario(input) {
   const contributionYears = series.filter(
     (row) => row.year >= timeline.startYear && row.year <= timeline.retirementYear,
   );
-  const missingRow = contributionYears.find(
+  const missingRows = contributionYears.filter(
     (row) => row.contributionWage == null || row.pensionBase == null,
   );
-  if (missingRow) {
+  if (missingRows.length > 0) {
+    if (!fallbackEnabled) {
+      return {
+        ...timeline,
+        scheme: normalizedScheme,
+        pending: true,
+        missingYears: [...new Set(missingRows.map((row) => row.year))],
+        annualRows: [],
+        personalContributionRate: schemeConfig.personalContributionRate,
+        employerContributionRate: schemeConfig.employerContributionRate,
+        totalPension: null,
+        basicPension: null,
+        personalAccountPension: null,
+        paybackYears: null,
+      };
+    }
+    const missingRow = missingRows[0];
     const field = missingRow.contributionWage == null ? "contributionWage" : "pensionBase";
     throw new Error(`Missing wage data for ${missingRow.year} (${field})`);
   }

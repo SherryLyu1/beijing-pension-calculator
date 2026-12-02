@@ -21,6 +21,7 @@ const {
   currentYear,
   inputs,
   growthRate,
+  fallbackEnabled,
   wageOverrides,
   touched,
   activeTab,
@@ -41,6 +42,7 @@ const {
   reset,
   clearInputs,
   setScheme,
+  setFallbackEnabled,
   addWageOverride,
   removeWageOverride,
 } = createAppState();
@@ -702,6 +704,8 @@ const derivedRows = computed(() => [
         :rows="result.annualRows"
         :coefficient="inputs.coefficient"
         :scheme="inputs.scheme"
+        :pending="result.pending"
+        :missing-years="result.missingYears ?? []"
       />
 
       <GlossarySection />
@@ -722,8 +726,10 @@ const derivedRows = computed(() => [
         :overrides="wageOverrides"
         :current-year="currentYear"
         :error="overrideError"
+        :fallback-enabled="fallbackEnabled"
         @add-override="addWageOverride"
         @remove-override="removeWageOverride"
+        @update:fallback-enabled="setFallbackEnabled"
       />
     </section>
 

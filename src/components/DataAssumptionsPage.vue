@@ -10,9 +10,10 @@ const props = defineProps({
   overrides: { type: Array, default: () => [] },
   currentYear: { type: Number, default: null },
   error: { type: String, default: "" },
+  fallbackEnabled: { type: Boolean, default: true },
 });
 
-const emit = defineEmits(["add-override", "remove-override"]);
+const emit = defineEmits(["add-override", "remove-override", "update:fallback-enabled"]);
 
 const info = computed(() => props.dataInfo ?? {});
 
@@ -68,6 +69,20 @@ const lastVerifiedText = computed(() => info.value.lastVerified ?? "—");
             <DataSourceBadge source="approximate" /><span>近似回退：缺少锚点时借用另一口径</span>
           </li>
         </ul>
+      </div>
+
+      <div class="fallback-toggle" data-testid="fallback-toggle">
+        <label>
+          <input
+            type="checkbox"
+            :checked="fallbackEnabled"
+            @change="emit('update:fallback-enabled', $event.target.checked)"
+          />
+          允许近似回退
+        </label>
+        <p class="field-description">
+          开启时，缺少锚点会用另一口径近似；关闭后，缺少缴费口径或计发基数的年份显示「待确认」，不再静默推算。
+        </p>
       </div>
     </section>
 

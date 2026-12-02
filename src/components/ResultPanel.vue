@@ -19,7 +19,7 @@ const props = defineProps({
  */
 const rows = computed(() => {
   const result = props.result;
-  if (result == null) {
+  if (result == null || result.pending) {
     return [];
   }
   return [
@@ -187,45 +187,60 @@ const rows = computed(() => {
   <section v-if="result" class="card result-card result-panel" data-testid="result-summary">
     <h2 class="card__title">测算结果</h2>
 
-    <div class="result-panel__hero">
-      <p class="result-panel__hero-label">首月养老金合计</p>
-      <p class="result-panel__hero-value">
-        <span data-testid="total-pension" :data-value="result.totalPension">
-          {{ formatCurrency(result.totalPension) }}/月
-        </span>
+    <div
+      v-if="result.pending"
+      class="alert alert--warning"
+      data-testid="result-pending"
+      role="status"
+    >
+      <p class="alert__title">待确认</p>
+      <p>
+        缺少 {{ result.missingYears.join("、") }}
+        年官方工资/计发基数数据；已关闭近似回退，未输出首月养老金。
       </p>
     </div>
 
-    <EligibilityAlert
-      :eligible="result.eligible"
-      :minimum-years="result.minimumYears"
-      :total-contribution-years="result.totalContributionYears"
-    />
+    <template v-else>
+      <div class="result-panel__hero">
+        <p class="result-panel__hero-label">首月养老金合计</p>
+        <p class="result-panel__hero-value">
+          <span data-testid="total-pension" :data-value="result.totalPension">
+            {{ formatCurrency(result.totalPension) }}/月
+          </span>
+        </p>
+      </div>
 
-    <dl class="result-grid">
-      <CalculatedResult
-        v-for="row in rows"
-        :key="row.key"
-        :label="row.label"
-        :value="row.value"
-        :unit="row.unit"
-        :format="row.format"
-        :precision="row.precision"
-        :test-id="row.testId"
+      <EligibilityAlert
+        :eligible="result.eligible"
+        :minimum-years="result.minimumYears"
+        :total-contribution-years="result.totalContributionYears"
       />
-    </dl>
 
-    <p
-      v-if="!historicalContributionProvided"
-      class="result-panel__note"
-      data-testid="historical-cost-note"
-    >
-      {{
-        scheme === "employee"
-          ? "历史个人缴费金额未填写，回本年限与个人累计投入只含未来个人缴费（未含历史投入）。"
-          : "历史累计缴费金额未填写，回本年限与累计投入只含未来成本（未含历史投入）。"
-      }}
-    </p>
+      <dl class="result-grid">
+        <CalculatedResult
+          v-for="row in rows"
+          :key="row.key"
+          :label="row.label"
+          :value="row.value"
+          :unit="row.unit"
+          :format="row.format"
+          :precision="row.precision"
+          :test-id="row.testId"
+        />
+      </dl>
+
+      <p
+        v-if="!historicalContributionProvided"
+        class="result-panel__note"
+        data-testid="historical-cost-note"
+      >
+        {{
+          scheme === "employee"
+            ? "历史个人缴费金额未填写，回本年限与个人累计投入只含未来个人缴费（未含历史投入）。"
+            : "历史累计缴费金额未填写，回本年限与累计投入只含未来成本（未含历史投入）。"
+        }}
+      </p>
+    </template>
 
     <ModelCaveats :data-info="dataInfo" :scheme="scheme" />
   </section>

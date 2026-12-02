@@ -58,6 +58,17 @@ describe("DataAssumptionsPage", () => {
     expect(legend.text()).toContain("按增长率 g 推算");
   });
 
+  it("toggles approximation fallback", async () => {
+    const wrapper = mountPage({ fallbackEnabled: false });
+    const toggle = wrapper.get('[data-testid="fallback-toggle"] input');
+
+    expect(toggle.element.checked).toBe(false);
+
+    await toggle.setValue(true);
+
+    expect(wrapper.emitted("update:fallback-enabled")).toEqual([[true]]);
+  });
+
   it("renders the built-in row with values, link and builtin badge without buttons", () => {
     const wrapper = mountPage();
     const table = wrapper.get('[data-testid="wage-data-table"]');

@@ -48,6 +48,16 @@ describe("AnnualDetailTable", () => {
     expect(toggle.attributes("aria-expanded")).toBe("true");
   });
 
+  it("shows a pending notice instead of annual rows", () => {
+    const wrapper = mountTable({ rows: [], pending: true, missingYears: [2030, 2031] });
+
+    const notice = wrapper.get('[data-testid="annual-detail-pending"]');
+    expect(notice.text()).toContain("待确认");
+    expect(notice.text()).toContain("2030");
+    expect(notice.text()).toContain("2031");
+    expect(wrapper.find("table").exists()).toBe(false);
+  });
+
   it("uses the contribution series for cost and account values", () => {
     const wrapper = mountTable();
     const row = wrapper.get('[data-testid="annual-row-2027"]');

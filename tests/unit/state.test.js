@@ -376,4 +376,19 @@ describe("wage overrides", () => {
 
     expect(state.removeWageOverride(2030)).toBe(false);
   });
+
+  it("persists the approximation fallback switch and resets it to true", async () => {
+    const state = createAppState({ currentYear: 2026 });
+    expect(state.fallbackEnabled.value).toBe(true);
+
+    state.setFallbackEnabled(false);
+    await nextTick();
+
+    expect(readStoredState().fallbackEnabled).toBe(false);
+    expect(createAppState({ currentYear: 2026 }).fallbackEnabled.value).toBe(false);
+
+    state.reset();
+    await nextTick();
+    expect(state.fallbackEnabled.value).toBe(true);
+  });
 });

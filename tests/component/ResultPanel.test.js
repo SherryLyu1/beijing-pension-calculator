@@ -44,6 +44,23 @@ describe("ResultPanel", () => {
     expect(wrapper.text()).toContain("测算结果");
   });
 
+  it("shows a pending notice instead of a precise pension", () => {
+    const wrapper = mountPanel({
+      result: {
+        ...goldenResult,
+        pending: true,
+        missingYears: [2030, 2031],
+        totalPension: null,
+      },
+    });
+
+    expect(wrapper.get('[data-testid="result-pending"]').text()).toContain("待确认");
+    expect(wrapper.text()).toContain("2030");
+    expect(wrapper.text()).toContain("2031");
+    expect(wrapper.find('[data-testid="total-pension"]').exists()).toBe(false);
+    expect(wrapper.text()).not.toContain("首月养老金合计");
+  });
+
   it("renders the core result values without a doubled currency unit", () => {
     const wrapper = mountPanel();
     const basic = wrapper.get('[data-testid="basic-pension"]').text();
