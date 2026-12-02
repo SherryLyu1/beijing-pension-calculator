@@ -24,6 +24,7 @@ const fullImportState = {
   inputs: { birthYear: 1991 },
   wageOverrides: [],
   growthRate: 0.03,
+  fallbackEnabled: true,
 };
 
 function stateWith(overrides = {}) {
@@ -59,6 +60,7 @@ describe("defaultState", () => {
       inputs: {},
       wageOverrides: [],
       growthRate: 0.02,
+      fallbackEnabled: true,
     });
   });
 
@@ -77,6 +79,7 @@ describe("saveState/loadState", () => {
       inputs: { birthYear: 1991, coefficient: 1.2 },
       wageOverrides: [{ year: 2026, contributionWage: 13000, remark: "自定义" }],
       growthRate: 0.03,
+      fallbackEnabled: false,
     });
 
     const loaded = loadState();
@@ -86,6 +89,21 @@ describe("saveState/loadState", () => {
       { year: 2026, contributionWage: 13000, remark: "自定义" },
     ]);
     expect(loaded.growthRate).toBe(0.03);
+    expect(loaded.fallbackEnabled).toBe(false);
+  });
+
+  it("defaults fallbackEnabled to true for old saved states", () => {
+    localStorage.setItem(
+      KEY,
+      JSON.stringify({
+        schemaVersion: 3,
+        inputs: {},
+        wageOverrides: [],
+        growthRate: 0.02,
+      }),
+    );
+
+    expect(loadState().fallbackEnabled).toBe(true);
   });
 
   it("adds schemaVersion and a valid ISO savedAt when saving", () => {

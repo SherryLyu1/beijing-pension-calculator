@@ -3,6 +3,7 @@ import { mount } from "@vue/test-utils";
 import { nextTick } from "vue";
 import DataAssumptionsPage from "../../src/components/DataAssumptionsPage.vue";
 import DataSourceBadge from "../../src/components/DataSourceBadge.vue";
+import { getPolicySource } from "../../src/config/policySources.js";
 import { WAGE_DATA } from "../../src/data/wageData.js";
 
 const BASE_PROPS = {
@@ -46,6 +47,28 @@ describe("DataAssumptionsPage", () => {
     expect(wrapper.get(".table-scroll-hint").text()).toContain("左右滑动");
   });
 
+  it("explains the four data source states", () => {
+    const wrapper = mountPage();
+    const legend = wrapper.get('[data-testid="source-legend"]');
+
+    for (const text of ["内置官方", "用户覆盖", "系统预测", "近似回退"]) {
+      expect(legend.text()).toContain(text);
+    }
+    expect(legend.text()).toContain("官方通告");
+    expect(legend.text()).toContain("按增长率 g 推算");
+  });
+
+  it("toggles approximation fallback", async () => {
+    const wrapper = mountPage({ fallbackEnabled: false });
+    const toggle = wrapper.get('[data-testid="fallback-toggle"] input');
+
+    expect(toggle.element.checked).toBe(false);
+
+    await toggle.setValue(true);
+
+    expect(wrapper.emitted("update:fallback-enabled")).toEqual([[true]]);
+  });
+
   it("renders the built-in row with values, link and builtin badge without buttons", () => {
     const wrapper = mountPage();
     const table = wrapper.get('[data-testid="wage-data-table"]');
@@ -54,14 +77,31 @@ describe("DataAssumptionsPage", () => {
     expect(row.text()).toContain("11,937");
     expect(row.text()).toContain("12,049");
     expect(row.text()).toContain("内置官方");
+    expect(row.text()).toContain("历史参考");
     expect(row.text()).toContain("2026-11-26");
 
     const link = row.get("a");
+    expect(link.text()).toBe("历史来源");
     expect(link.attributes("href")).toBe(WAGE_DATA[0].sourceUrl);
     expect(link.attributes("target")).toBe("_blank");
     expect(link.attributes("rel")).toBe("noopener noreferrer");
 
     expect(table.findAll("button")).toHaveLength(0);
+  });
+
+  it("links 2026 contribution and pension sources separately", () => {
+    const wrapper = mountPage();
+    const row = wrapper.get('[data-testid="wage-data-row-2026"]');
+    const links = row.findAll("a");
+
+    expect(links.map((link) => link.text())).toContain("缴费来源");
+    expect(links.map((link) => link.text())).toContain("待遇来源");
+    expect(links.map((link) => link.attributes("href"))).toContain(
+      getPolicySource("S05", 2026).url,
+    );
+    expect(links.map((link) => link.attributes("href"))).toContain(
+      getPolicySource("S04", 2026).url,
+    );
   });
 
   it("shows an override row without removing the built-in row", () => {

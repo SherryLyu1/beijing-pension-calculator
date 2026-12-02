@@ -7,39 +7,35 @@ describe("calculateScenario", () => {
     expect(() => calculateScenario({ ...caseData, lifeExpectancy: 59 })).toThrow(RangeError);
   });
 
-  it("reports the first contribution year with missing wage data", () => {
-    expect(() => calculateScenario({ ...caseData, wageData: [], fallbackEnabled: false })).toThrow(
+  it("returns a pending result when wage data is missing and fallback is off", () => {
+    const result = calculateScenario({ ...caseData, wageData: [], fallbackEnabled: false });
+
+    expect(result.pending).toBe(true);
+    expect(result.missingYears).toContain(2027);
+    expect(result.annualRows).toEqual([]);
+    expect(result.totalPension).toBeNull();
+    expect(result.basicPension).toBeNull();
+  });
+
+  it("reports every pending year when only the pension base is missing", () => {
+    const result = calculateScenario({
+      ...caseData,
+      fallbackEnabled: false,
+      wageData: [
+        { year: 2026, contributionWage: 10000, pensionBase: null },
+        { year: 2027, contributionWage: 10000, pensionBase: null },
+      ],
+    });
+
+    expect(result.pending).toBe(true);
+    expect(result.missingYears).toContain(2027);
+    expect(result.totalPension).toBeNull();
+  });
+
+  it("still throws when fallback is enabled but both series are absent", () => {
+    expect(() => calculateScenario({ ...caseData, wageData: [] })).toThrow(
       "Missing wage data for 2027",
     );
-  });
-
-  it("reports a contribution year missing only the pension base", () => {
-    expect(() =>
-      calculateScenario({
-        ...caseData,
-        fallbackEnabled: false,
-        wageData: [
-          { year: 2026, contributionWage: 10000, pensionBase: null },
-          { year: 2027, contributionWage: 10000, pensionBase: null },
-        ],
-      }),
-    ).toThrow("Missing wage data for 2027 (pensionBase)");
-  });
-
-  it("throws when the retirement-previous pension base is missing", () => {
-    expect(() =>
-      calculateScenario({
-        ...caseData,
-        birthYear: 1967,
-        currentYear: 2026,
-        retirementAge: 60,
-        fallbackEnabled: false,
-        wageData: [
-          { year: 2026, contributionWage: 10000, pensionBase: null },
-          { year: 2027, contributionWage: 10000, pensionBase: 10000 },
-        ],
-      }),
-    ).toThrow("Missing pension base for retirement previous year");
   });
 
   it("wires historicalIndex into averageIndex and indexedWage", () => {

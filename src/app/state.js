@@ -132,6 +132,7 @@ export function createAppState({ currentYear: requestedYear } = {}) {
 
   const inputs = reactive(restoreInputs(saved.inputs));
   const growthRate = ref(initialGrowthRate);
+  const fallbackEnabled = ref(saved.fallbackEnabled ?? true);
   const wageOverrides = ref(saved.wageOverrides ?? []);
   const touched = reactive({});
   const activeTab = ref("calc");
@@ -276,7 +277,7 @@ export function createAppState({ currentYear: requestedYear } = {}) {
         currentYear,
         wageData: activeWageData,
         overrides: wageOverrides.value,
-        fallbackEnabled: true,
+        fallbackEnabled: fallbackEnabled.value,
       });
       return { result, error: "" };
     } catch (error) {
@@ -288,7 +289,7 @@ export function createAppState({ currentYear: requestedYear } = {}) {
   const calcError = computed(() => calculation.value.error);
 
   watch(
-    [inputs, growthRate, wageOverrides],
+    [inputs, growthRate, wageOverrides, fallbackEnabled],
     () => {
       if (suppressNextSave) {
         suppressNextSave = false;
@@ -304,6 +305,7 @@ export function createAppState({ currentYear: requestedYear } = {}) {
           // 输入框暂时为空或越界时沿用最后一个合法值，保证其他编辑仍能保存。
           // 校验错误由 validation 展示，不写入 storageError。
           growthRate: isValidGrowthRate(growthRate.value) ? growthRate.value : lastValidGrowthRate,
+          fallbackEnabled: fallbackEnabled.value,
         });
         storageError.value = "";
       } catch (error) {
@@ -324,6 +326,7 @@ export function createAppState({ currentYear: requestedYear } = {}) {
     suppressNextSave = true;
     Object.assign(inputs, defaultInputs());
     growthRate.value = DEFAULT_GROWTH_RATE;
+    fallbackEnabled.value = true;
     wageOverrides.value = [];
     for (const key of Object.keys(touched)) {
       delete touched[key];
@@ -397,10 +400,21 @@ export function createAppState({ currentYear: requestedYear } = {}) {
     return wageOverrides.value.length < before;
   }
 
+  /**
+   * 更新近似回退开关。
+   *
+   * @param {boolean} value 是否允许近似回退。
+   * @returns {void}
+   */
+  function setFallbackEnabled(value) {
+    fallbackEnabled.value = Boolean(value);
+  }
+
   return {
     currentYear,
     inputs,
     growthRate,
+    fallbackEnabled,
     wageOverrides,
     touched,
     activeTab,
@@ -423,6 +437,7 @@ export function createAppState({ currentYear: requestedYear } = {}) {
     reset,
     clearInputs,
     setScheme,
+    setFallbackEnabled,
     addWageOverride,
     removeWageOverride,
   };

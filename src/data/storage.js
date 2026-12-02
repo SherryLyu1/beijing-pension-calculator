@@ -80,6 +80,7 @@ const baseStateShape = {
   inputs: z.record(z.string(), z.unknown()),
   wageOverrides: wageOverridesSchema,
   growthRate: z.number().min(MODEL_CONFIG.growthRateMin).max(MODEL_CONFIG.growthRateMax),
+  fallbackEnabled: z.boolean().default(true),
 };
 
 /**
@@ -103,6 +104,7 @@ const importStateSchema = z.object(baseStateShape);
  * @property {object} inputs 部分用户输入；未知字段保留。
  * @property {Array<object>} wageOverrides 工资覆盖记录。
  * @property {number} growthRate 工资增长率，0–0.2。
+ * @property {boolean} fallbackEnabled 缺少锚点时是否允许近似回退。
  */
 
 /**
@@ -116,6 +118,7 @@ export function defaultState() {
     inputs: {},
     wageOverrides: [],
     growthRate: DEFAULT_GROWTH_RATE,
+    fallbackEnabled: true,
   };
 }
 
@@ -295,6 +298,7 @@ function normalizeState(parsed) {
     inputs: parsed.inputs,
     wageOverrides: parsed.wageOverrides,
     growthRate: parsed.growthRate,
+    fallbackEnabled: parsed.fallbackEnabled ?? true,
   };
 }
 

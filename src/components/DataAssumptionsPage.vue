@@ -2,6 +2,7 @@
 import { computed } from "vue";
 import WageDataTable from "./WageDataTable.vue";
 import OverrideEditor from "./OverrideEditor.vue";
+import DataSourceBadge from "./DataSourceBadge.vue";
 
 const props = defineProps({
   dataInfo: { type: Object, default: () => ({}) },
@@ -9,9 +10,10 @@ const props = defineProps({
   overrides: { type: Array, default: () => [] },
   currentYear: { type: Number, default: null },
   error: { type: String, default: "" },
+  fallbackEnabled: { type: Boolean, default: true },
 });
 
-const emit = defineEmits(["add-override", "remove-override"]);
+const emit = defineEmits(["add-override", "remove-override", "update:fallback-enabled"]);
 
 const info = computed(() => props.dataInfo ?? {});
 
@@ -56,6 +58,32 @@ const lastVerifiedText = computed(() => info.value.lastVerified ?? "—");
       <p class="field-description">
         内置数据由项目维护者随版本更新；普通用户无需编辑工资数据。需要做假设分析时，可使用下方的高级覆盖。
       </p>
+
+      <div class="source-legend" data-testid="source-legend">
+        <p class="source-legend__title">数据来源标识</p>
+        <ul>
+          <li><DataSourceBadge source="builtin" /><span>内置官方：来自官方通告</span></li>
+          <li><DataSourceBadge source="override" /><span>用户覆盖：本地假设分析</span></li>
+          <li><DataSourceBadge source="forecast" /><span>系统预测：按增长率 g 推算</span></li>
+          <li>
+            <DataSourceBadge source="approximate" /><span>近似回退：缺少锚点时借用另一口径</span>
+          </li>
+        </ul>
+      </div>
+
+      <div class="fallback-toggle" data-testid="fallback-toggle">
+        <label>
+          <input
+            type="checkbox"
+            :checked="fallbackEnabled"
+            @change="emit('update:fallback-enabled', $event.target.checked)"
+          />
+          允许近似回退
+        </label>
+        <p class="field-description">
+          开启时，缺少锚点会用另一口径近似；关闭后，缺少缴费口径或计发基数的年份显示「待确认」，不再静默推算。
+        </p>
+      </div>
     </section>
 
     <section class="card">

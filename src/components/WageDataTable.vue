@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from "vue";
 import { mergeWageData, SOURCE } from "../calculator/wageForecast.js";
+import { getPolicySource } from "../config/policySources.js";
 import { formatNumber } from "../utils/format.js";
 import DataSourceBadge from "./DataSourceBadge.vue";
 
@@ -24,19 +25,54 @@ const rows = computed(() =>
       contributionSource === SOURCE.OVERRIDE && pensionSource === SOURCE.OVERRIDE;
     const hasBuiltin = contributionSource === SOURCE.BUILTIN || pensionSource === SOURCE.BUILTIN;
     const overrideNote = record.remark ? `：${record.remark}` : "（假设分析）";
+    const historical = record.kind === "historical";
+    const sourceLinks = [];
+
+    if (record.sourceRefs) {
+      const series = [
+        {
+          key: "contributionWage",
+          label: "缴费来源",
+          source: contributionSource,
+        },
+        {
+          key: "pensionBase",
+          label: "待遇来源",
+          source: pensionSource,
+        },
+      ];
+      for (const item of series) {
+        const ref = record.sourceRefs[item.key];
+        if (item.source !== SOURCE.BUILTIN || !ref) {
+          continue;
+        }
+        const resolved = getPolicySource(ref.sourceId, ref.year);
+        if (resolved) {
+          sourceLinks.push({ label: item.label, url: resolved.url, title: resolved.title });
+        }
+      }
+    }
+
+    if (sourceLinks.length === 0 && hasBuiltin && record.sourceUrl) {
+      sourceLinks.push({
+        label: historical ? "历史来源" : "查看来源",
+        url: record.sourceUrl,
+        title: historical ? `${record.source ?? ""}（历史链接，可能失效）` : (record.source ?? ""),
+      });
+    }
+
+    const baseSourceText = hasOverride
+      ? bothOverridden
+        ? `用户覆盖${overrideNote}`
+        : `用户覆盖${overrideNote}；其余口径为内置数据`
+      : (record.source ?? "—");
 
     return {
       ...record,
       contributionSource,
       pensionSource,
-      // 只覆盖一个口径时，另一口径仍是内置值，不能把整行都标成用户覆盖。
-      sourceText: hasOverride
-        ? bothOverridden
-          ? `用户覆盖${overrideNote}`
-          : `用户覆盖${overrideNote}；其余口径为内置数据`
-        : (record.source ?? "—"),
-      // 只要还有任一内置口径，就保留官方来源链接供核对。
-      sourceUrl: hasBuiltin ? (record.sourceUrl ?? null) : null,
+      sourceText: historical ? `历史参考（不参与当前测算）：${baseSourceText}` : baseSourceText,
+      sourceLinks,
     };
   }),
 );
@@ -74,15 +110,19 @@ function displayText(value) {
           <td class="wage-table__number">{{ formatNumber(row.pensionBase, 2) }}</td>
           <td class="wage-table__source">{{ row.sourceText }}</td>
           <td>
-            <a
-              v-if="row.sourceUrl"
-              :href="row.sourceUrl"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="wage-table__link"
-            >
-              查看来源
-            </a>
+            <div v-if="row.sourceLinks.length" class="wage-table__links">
+              <a
+                v-for="link in row.sourceLinks"
+                :key="link.label"
+                :href="link.url"
+                :title="link.title"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="wage-table__link"
+              >
+                {{ link.label }}
+              </a>
+            </div>
             <span v-else>—</span>
           </td>
           <td>{{ displayText(row.updatedAt) }}</td>
