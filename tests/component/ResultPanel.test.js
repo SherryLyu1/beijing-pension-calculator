@@ -61,6 +61,23 @@ describe("ResultPanel", () => {
     expect(wrapper.text()).not.toContain("首月养老金合计");
   });
 
+  it("adds expandable explanations to every complex metric", () => {
+    const wrapper = mountPanel();
+    const rows = wrapper
+      .findAll(".calculated-result")
+      .filter((row) => row.find(".metric-help").exists());
+
+    expect(rows).toHaveLength(7);
+
+    for (const row of rows) {
+      const help = row.get(".metric-help");
+      const value = row.get(".calculated-result__value");
+
+      expect(help.element.tagName).toBe("DETAILS");
+      expect(value.attributes("aria-describedby")).toBe(help.attributes("id"));
+    }
+  });
+
   it("renders the core result values without a doubled currency unit", () => {
     const wrapper = mountPanel();
     const basic = wrapper.get('[data-testid="basic-pension"]').text();

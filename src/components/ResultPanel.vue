@@ -3,6 +3,7 @@ import { computed } from "vue";
 import CalculatedResult from "./CalculatedResult.vue";
 import EligibilityAlert from "./EligibilityAlert.vue";
 import ModelCaveats from "./ModelCaveats.vue";
+import { getMetricHelp } from "../config/metricHelp.js";
 import { formatCurrency } from "../utils/format.js";
 
 const props = defineProps({
@@ -22,7 +23,7 @@ const rows = computed(() => {
   if (result == null || result.pending) {
     return [];
   }
-  return [
+  const items = [
     {
       key: "retirement-year",
       label: "预计退休年份",
@@ -69,6 +70,7 @@ const rows = computed(() => {
       value: result.averageIndex,
       format: "number",
       precision: 2,
+      helpKey: "averageIndex",
       testId: "result-average-index",
     },
     {
@@ -78,6 +80,7 @@ const rows = computed(() => {
       unit: "元/月",
       format: "number",
       precision: 2,
+      helpKey: "indexedWage",
       testId: "result-indexed-wage",
     },
     {
@@ -87,6 +90,7 @@ const rows = computed(() => {
       unit: "元/月",
       format: "number",
       precision: 2,
+      helpKey: "basicPension",
       testId: "basic-pension",
     },
     {
@@ -96,6 +100,7 @@ const rows = computed(() => {
       unit: "元/月",
       format: "number",
       precision: 2,
+      helpKey: "personalAccountPension",
       testId: "personal-account-pension",
     },
     {
@@ -143,6 +148,7 @@ const rows = computed(() => {
       unit: "元",
       format: "number",
       precision: 2,
+      helpKey: "totalInvestment",
       testId: "total-investment",
     },
     {
@@ -152,6 +158,7 @@ const rows = computed(() => {
       unit: "年",
       format: "number",
       precision: 2,
+      helpKey: "paybackYears",
       testId: "payback-years",
     },
     {
@@ -177,9 +184,19 @@ const rows = computed(() => {
       unit: "元",
       format: "number",
       precision: 2,
+      helpKey: "staticPension",
       testId: "static-pension",
     },
   ];
+
+  return items.map((row) => {
+    const help = row.helpKey ? getMetricHelp(row.helpKey) : null;
+    return {
+      ...row,
+      help,
+      helpId: help ? `${row.key}-help` : "",
+    };
+  });
 });
 </script>
 
@@ -226,6 +243,8 @@ const rows = computed(() => {
           :format="row.format"
           :precision="row.precision"
           :test-id="row.testId"
+          :help="row.help"
+          :help-id="row.helpId"
         />
       </dl>
 

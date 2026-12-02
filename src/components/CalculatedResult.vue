@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from "vue";
+import MetricHelp from "./MetricHelp.vue";
 import { formatNumber, formatYears } from "../utils/format.js";
 
 const props = defineProps({
@@ -13,6 +14,8 @@ const props = defineProps({
   },
   precision: { type: Number, default: undefined },
   testId: { type: String, default: "" },
+  help: { type: Object, default: null },
+  helpId: { type: String, default: "" },
 });
 
 /**
@@ -44,6 +47,13 @@ const display = computed(() => {
 <template>
   <div class="calculated-result">
     <dt class="calculated-result__label">{{ label }}</dt>
-    <dd class="calculated-result__value" :data-testid="testId || undefined">{{ display }}</dd>
+    <dd
+      class="calculated-result__value"
+      :data-testid="testId || undefined"
+      :aria-describedby="help ? helpId : undefined"
+    >
+      {{ display }}
+    </dd>
+    <MetricHelp v-if="help" :id="helpId" :help="help" />
   </div>
 </template>
