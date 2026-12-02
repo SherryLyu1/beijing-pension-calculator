@@ -357,6 +357,7 @@
 ## P2 — 优化与技术债
 
 - **DATA-002**：数据与假设页补 forecast/approximate 来源标识（年度表已有）。
+- **DATA-005**：来源年度版本与历史链接纳入有效性检查，覆盖 `versions[]` 和 2025 历史链接。
 - **UX-003**：字段级 zod 错误文案改成用户能懂的话。
 - **A11Y-001**：页面级 `result: null → 有效结果` 的 live region；App 层 calcError 集成测试。
 - **TEST-001**：UI 组件/state/format 纳入覆盖率统计。
@@ -458,6 +459,22 @@
   - 点击按钮展开/收起，文案和 aria 状态同步；
   - 组件测试覆盖预览数量、切换和 aria。
 - **预估**：0.1 小时。
+
+### DATA-005：来源年度版本链接检查
+
+- **问题**：`check-sources.mjs` 只遍历 `POLICY_SOURCES` 顶层的 `source.url`；`versions[]` 里的年度版本和 `wageData` 的 2025 历史链接不在检查范围。现在只有 2026 一个版本所以碰巧覆盖，未来加历史版本会静默失效。
+- **范围**：
+  - 把 `POLICY_SOURCES` 的 `versions[]` 展平成检查目标，输出 `S04/2026` 这类标签；
+  - 把 `wageData` 中 `kind: "historical"` 的 `sourceUrl` 纳入检查，或明确标记不保证；
+  - 403/429 仍只警告，404/5xx/超时失败；
+  - 补 mock fetch 单测：版本展开、失败计数、标签格式；
+  - 月度 `sources.yml` 不变。
+- **验收**：
+  - `npm run check:sources` 能检查所有版本 URL；
+  - 历史链接失效时退出码非 0；
+  - 不改变现有 9 条来源检查行为。
+- **依赖**：DATA-003（已完成）。
+- **预估**：0.2 小时。
 
 ---
 
