@@ -53,9 +53,9 @@ const rows = computed(() =>
       }
     }
 
-    if (sourceLinks.length === 0 && hasBuiltin && record.sourceUrl) {
+    if (!historical && sourceLinks.length === 0 && hasBuiltin && record.sourceUrl) {
       sourceLinks.push({
-        label: historical ? "历史来源" : "查看来源",
+        label: "查看来源",
         url: record.sourceUrl,
         title: record.source ?? "",
       });

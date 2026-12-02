@@ -2,42 +2,50 @@
 
 ## 目标
 
-让 `check-sources` 检查所有年度版本和历史链接，而不只是 `POLICY_SOURCES` 顶层的 9 条 URL；链接失效时仍由月度 workflow 自动开 issue。
+只保证**当前数据实际引用的来源**可检查、可修复；历史来源改为降级展示，不制造无法处理的 404 告警。
 
-## 现状
+## 背景
 
-- `scripts/check-sources.mjs` 遍历 `POLICY_SOURCES`，只读 `source.url`。
-- DATA-003 给 S04/S05 增加了 `versions[]`；现在只有 2026 一个版本，所以顶层 URL 碰巧覆盖。
-- `wageData.js` 2025 的 `sourceUrl` 是历史链接，不在检查范围。
-- `tests/unit/maintenanceScripts.test.js` 用 mock fetch 测了状态分类，但没有测版本展开。
+- 历史链接失效通常无法“修复”，只能保留文号、日期等稳定锚点。
+- 2025 记录不参与 V1 当前测算，继续展示外链只会增加失效风险。
+- 当前 2026 的 S04/S05 顶层 URL 已被 `check-sources` 覆盖。
 
-## 设计
+## 范围
 
-- 新增 `collectSourceTargets(sources, wageData)`：
-  - 输出 `{ id, year, url, kind }`；
-  - 无 `versions` 的来源输出 `{ id, year: null }`；
-  - 有 `versions` 的来源逐个输出 `S04/2026`；
-  - `wageData` 中 `kind: "historical"` 的记录输出 `WAGEDATA/2025`。
-- `checkSources` 改为遍历 targets；输出标签为 `S04/2026`、`WAGEDATA/2025`。
-- 403/429 仍为警告；404/5xx/超时失败。
-- 保持 CLI 退出码规则不变。
+- `WageDataTable`：`kind: "historical"` 的行不展示外链，只保留文号、日期和「历史参考（不参与当前测算）」。
+- `check-sources`：保持只检查 `POLICY_SOURCES` 当前/latest URL；**不**把历史版本加入检查列表。
+- `docs/SOURCES.md`：写清历史链接不保证可用、当前链接失效时的处理步骤。
+- 测试：历史行没有 `<a>`；当前 2026 行仍有缴费/待遇两个链接。
 
 ## 任务
 
-- [ ] 实现 `collectSourceTargets` 并导出。
-- [ ] `checkSources` 支持 targets，保留自定义 sources/fetch 注入。
-- [ ] 更新 CLI 输出标签。
-- [ ] 单测：版本展开、历史链接、标签格式、失败计数。
-- [ ] 实跑 `npm run check:sources`，确认 9 条来源 + 版本/历史目标都通过。
-- [ ] 更新 `docs/SOURCES.md` 说明检查范围。
+- [x] 历史行移除外链，保留文号与「历史参考」。
+- [x] 更新组件测试：2025 行无链接，2026 行链接不变。
+- [x] `docs/SOURCES.md` 补历史链接策略和修复步骤。
+- [x] 实跑 `npm run check:sources`，确认当前来源全部可用。
+- [x] 1280 / 390 检查。
 
 ## 验收
 
-- 月度 workflow 能发现历史版本链接 404；
-- 现有 9 条来源行为不变；
-- 不把网络检查塞进 `npm test`，避免 CI 不稳定。
+- 2025 历史行不再出现死链风险；
+- 2026 缴费/待遇链接仍可用且可追溯；
+- 当前来源检查行为不变；
+- 文档说明清楚“能修什么、修不了什么”。
+
+## 明确不做
+
+- 不把 2025 历史链接加入月度检查；
+- 不做 Wayback 自动快照；
+- 不为所有历史版本维护 URL。
 
 ## 风险
 
-- 历史链接可能本身已下线，首次纳入会产生新告警；先实跑确认，必要时标 `optional: true`。
-- 目标数量会随版本增长，保持 10 秒超时和串行请求，避免给官方站点压力。
+- 用户可能仍想核对 2025 原文：保留文号，可自行按文号检索；未来确有审计需求再加存档链接。
+- 当前链接失效时仍需人工找转载页；文档已给出步骤。
+
+## 验证记录（2026-12-02）
+
+- 2025 行显示「历史参考（不参与当前测算）」，外链数量 0；
+- 2026 行仍显示「缴费来源」「待遇来源」两个链接；
+- 440 个测试通过；390px 无横向滚动，console 无 error；
+- `npm run check:sources` 当前 9 条来源全部 200。
