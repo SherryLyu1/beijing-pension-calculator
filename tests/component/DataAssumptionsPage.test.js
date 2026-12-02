@@ -68,7 +68,12 @@ describe("DataAssumptionsPage", () => {
     expect(row.text()).toContain("内置官方");
     expect(row.text()).toContain("历史参考");
     expect(row.text()).toContain("2026-11-26");
-    expect(row.find("a").exists()).toBe(false);
+
+    const link = row.get("a");
+    expect(link.text()).toBe("历史来源");
+    expect(link.attributes("href")).toBe(WAGE_DATA[0].sourceUrl);
+    expect(link.attributes("target")).toBe("_blank");
+    expect(link.attributes("rel")).toBe("noopener noreferrer");
 
     expect(table.findAll("button")).toHaveLength(0);
   });
@@ -119,7 +124,7 @@ describe("DataAssumptionsPage", () => {
 
     expect(badges.map((badge) => badge.text())).toEqual(["用户覆盖", "内置官方"]);
     expect(row.text()).toContain("其余口径为内置数据");
-    expect(row.find("a").exists()).toBe(false);
+    expect(row.get("a").attributes("href")).toBe(WAGE_DATA[0].sourceUrl);
   });
 
   it("does not label a missing series as built-in for an override-only year", () => {

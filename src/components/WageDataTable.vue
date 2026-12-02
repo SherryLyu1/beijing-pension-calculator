@@ -53,11 +53,11 @@ const rows = computed(() =>
       }
     }
 
-    if (!historical && sourceLinks.length === 0 && hasBuiltin && record.sourceUrl) {
+    if (sourceLinks.length === 0 && hasBuiltin && record.sourceUrl) {
       sourceLinks.push({
-        label: "查看来源",
+        label: historical ? "历史来源" : "查看来源",
         url: record.sourceUrl,
-        title: record.source ?? "",
+        title: historical ? `${record.source ?? ""}（历史链接，可能失效）` : (record.source ?? ""),
       });
     }
 
